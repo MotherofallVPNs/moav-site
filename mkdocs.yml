@@ -139,6 +139,11 @@ plugins:
         - locale: ru
           name: Русский
           build: true
+          nav_translations:
+            Home: Главная
+            Quick Start: Быстрый старт
+            Mission: Миссия
+            Translating the Docs: Перевод документации
 
 extra_css:
   - stylesheets/extra.css
