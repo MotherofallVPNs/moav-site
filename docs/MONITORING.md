@@ -46,6 +46,8 @@ Grafana is on **port 9444** over HTTPS: `https://your-domain:9444` (or the serve
 
 For a faster, CDN-fronted route see [Cloudflare CDN for Grafana](#cloudflare-cdn-for-faster-grafana-recommended) below.
 
+On a phone, [MoaV Deploy](deploy/index.md) shows the same dashboards inside the app, from the **Grafana** tile on the server's screen. Its **Health** tab runs `moav doctor`.
+
 ## Pre-built dashboards
 
 Ten dashboards are provisioned automatically — nothing to import or build. Grafana groups them under the **MoaV** folder.

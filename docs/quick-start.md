@@ -16,28 +16,49 @@ MoaV deploys [18+ circumvention transports and fallback paths](protocols.md), pl
 
 ## 1. Install
 
-SSH in and run:
+Three ways in. They run the same installer and end with the same server.
 
-```bash
-curl -fsSL moav.sh/install.sh | bash
-```
+=== "Command line"
+    SSH in and run:
 
-It installs Docker, clones MoaV, and asks for three things: your **domain** (blank for domainless), an **email** for Let's Encrypt, and an **admin password** — which is also your Grafana password, so pick a real one.
+    ```bash
+    curl -fsSL moav.sh/install.sh | bash
+    ```
 
-When it finishes it prints your dashboard URLs and the DNS records to add.
+    It installs Docker, clones MoaV, and asks for three things: your **domain** (blank for domainless), an **email** for Let's Encrypt, and an **admin password** — which is also your Grafana password, so pick a real one.
 
-<video class="moav-demo" controls preload="none" poster="https://moav.sh/demos/install.jpg">
-  <source src="https://moav.sh/demos/install.webm" type="video/webm">
-  <a href="https://moav.sh/demos/install.webm">Watch the installation demo</a>
-</video>
-<span class="moav-demo-caption">The install, start to finish — 14s. Nothing downloads until you press play (808 KB).</span>
+    When it finishes it prints your dashboard URLs and the DNS records to add.
+
+    <video class="moav-demo" controls preload="none" poster="https://moav.sh/demos/install.jpg">
+      <source src="https://moav.sh/demos/install.webm" type="video/webm">
+      <a href="https://moav.sh/demos/install.webm">Watch the installation demo</a>
+    </video>
+    <span class="moav-demo-caption">The install, start to finish — 14s. Nothing downloads until you press play (808 KB).</span>
+
+=== "Using your phone"
+    No terminal needed. [**MoaV Deploy**](deploy/index.md) is a phone app for Android and iOS that runs the install for you over SSH.
+
+    1. Tap **Add server** and enter the server's IP, then its root password or an SSH key.
+    2. Open the server, then **Install MoaV**. Fill in your **domain** (blank for domainless), an **admin password**, and the protocols you want.
+    3. Tap **Start install**.
+
+    The install runs detached on the server, so you can close the app and come back to it. Screenshots and download links: [MoaV Deploy](deploy/index.md).
+
+=== "With an AI agent"
+    Prefer to let an AI agent drive? MoaV publishes its docs in a form Claude, ChatGPT, Cursor and Copilot read directly. Point yours at the index and say what you want:
+
+    ```text
+    Read https://moav.sh/llms.txt and follow it to set up a MoaV server for me.
+    ```
+
+    An agent with SSH access can run the install itself; otherwise it hands you the commands to paste. The full prompt, what to set up first, and how to keep it safe: [Run MoaV with an AI agent](ai-agent.md).
 
 !!! tip "Prefer to watch someone do it?"
     A community walkthrough covers the whole path end to end — see [Video Tutorials](video-tutorials.md). Farsi only for now.
 
 ## 2. Create your first user
 
-Two ways. Use whichever you prefer — they do the same thing.
+Three ways. Use whichever you prefer — they do the same thing.
 
 === "Web dashboard"
     Open **`https://your-server:9443`** and log in — **any username**, with the admin password you chose.
@@ -71,7 +92,12 @@ Two ways. Use whichever you prefer — they do the same thing.
     </video>
     <span class="moav-demo-caption">Adding, listing and packaging users from the CLI — 31s, 636 KB.</span>
 
-Either way you get the same bundle:
+=== "Using your phone"
+    In [MoaV Deploy](deploy/index.md), open your server, then **Users**, and tap **Add user**. Give the user a name; the list shows **Bundle ready** once the server has built their bundle. (Installed another way? Add the server to the app first with **Add server**.)
+
+    Open the user and tap **Download connection bundle** to show each connection link as a QR code, ready to scan from a client app. **Share .zip** sends the whole bundle through any share target on your phone.
+
+Whichever you pick, you get the same bundle:
 
 - **`README.html`** — the file to actually send. Step-by-step instructions in English and Farsi, with QR codes. They open it, pick their platform, scan, and they're online.
 - Config files and share links for each enabled and successfully configured user-facing protocol, plus a one-paste **subscription** for MahsaNG, v2rayNG and Hiddify.

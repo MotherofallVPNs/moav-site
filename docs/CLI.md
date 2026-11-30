@@ -7,6 +7,11 @@ Complete reference for the `moav` command-line interface.
     the flags, the behaviour, and worked examples. Running plain `moav` opens an
     interactive menu over the same commands, so nothing here has to be memorised.
 
+!!! tip "Rather use your phone?"
+    [MoaV Deploy](deploy/index.md) is an Android and iOS app that drives this CLI over SSH.
+    It covers the weekly jobs: install MoaV, add a user, hand out a bundle as a QR code,
+    restart a service, run `moav doctor`.
+
 ## Installation
 
 ```bash

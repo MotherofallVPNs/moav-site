@@ -56,6 +56,8 @@ Complete guide to deploy MoaV on a VPS or home server.
 
 If that's all you need, follow it through to your first user in [**Quick Start**](quick-start.md) — about ten minutes end to end.
 
+Not keen on a terminal? [MoaV Deploy](deploy/index.md) runs the same install from your phone, and an [AI agent](ai-agent.md) can walk the setup with you.
+
 The rest of this page is the reference: every option, and what to do when the defaults don't fit.
 
 ## Step-by-Step Setup
@@ -499,31 +501,43 @@ moav user regenerate
 
 ## Managing Users
 
-```bash
-moav user add alice              # create a user (keys, configs, QR codes)
-moav user add alice --package    # ...and build the distributable zip
-moav user add --batch 10         # bulk-create
-moav user list                   # who exists
-moav user base64 alice           # that user's subscription string
-moav user revoke alice           # remove access (destructive)
-moav regenerate-users            # rebuild every bundle from state; keys unchanged
-```
+=== "Command line"
+    ```bash
+    moav user add alice              # create a user (keys, configs, QR codes)
+    moav user add alice --package    # ...and build the distributable zip
+    moav user add --batch 10         # bulk-create
+    moav user list                   # who exists
+    moav user base64 alice           # that user's subscription string
+    moav user revoke alice           # remove access (destructive)
+    moav regenerate-users            # rebuild every bundle from state; keys unchanged
+    ```
 
-Bundles land in `outputs/bundles/<user>/`. Every flag and subcommand: **[CLI Reference](CLI.md)**.
+    Bundles land in `outputs/bundles/<user>/`. Every flag and subcommand: **[CLI Reference](CLI.md)**.
+
+=== "Using your phone"
+    In [MoaV Deploy](deploy/index.md), open your server and go to **Users**.
+
+    - **Add user** creates the user; the list shows **Bundle ready** once the server has built their bundle.
+    - Open a user and tap **Download connection bundle** to show each connection link as a QR code, or **Share .zip** to send the whole bundle from your phone.
+    - **Regenerate users**, under **Services**, rebuilds every bundle.
 
 ## Service Management
 
-```bash
-moav status                      # per-container health and which profiles are up
-moav start [service|profile]     # 'moav start all' brings up everything
-moav stop  [service]
-moav restart [service]
-moav logs [service]              # first stop when something misbehaves
-moav doctor                      # diagnostics: DNS, ports, certs, resources
-```
+=== "Command line"
+    ```bash
+    moav status                      # per-container health and which profiles are up
+    moav start [service|profile]     # 'moav start all' brings up everything
+    moav stop  [service]
+    moav restart [service]
+    moav logs [service]              # first stop when something misbehaves
+    moav doctor                      # diagnostics: DNS, ports, certs, resources
+    ```
 
-Profiles group the services (`proxy`, `wireguard`, `amneziawg`, `dnstunnel`, `trusttunnel`, `xhttp`,
-`telegram`, `admin`, `conduit`, `snowflake`, `monitoring`). Full reference: **[CLI](CLI.md)**.
+    Profiles group the services (`proxy`, `wireguard`, `amneziawg`, `dnstunnel`, `trusttunnel`, `xhttp`,
+    `telegram`, `admin`, `conduit`, `snowflake`, `monitoring`). Full reference: **[CLI](CLI.md)**.
+
+=== "Using your phone"
+    In [MoaV Deploy](deploy/index.md), **Services** shows how many services are running, with **Start all**, **Restart all** and **Stop all** plus the same actions per service. **Health** runs `moav doctor` and lists each check as pass, warn or fail.
 
 ## Server Migration
 
