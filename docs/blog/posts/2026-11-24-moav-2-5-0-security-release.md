@@ -15,7 +15,8 @@ Keys, users and certificates are untouched, but some operators have to act. If y
 
 - **Server:** [MoaV v2.5.0](https://github.com/MotherofallVPNs/MoaV/releases/tag/v2.5.0)
 - **Client:** [moav-client v1.5.0](https://github.com/MotherofallVPNs/moav-client/releases/tag/v1.5.0)
-- **Patch:** [MoaV v2.5.1](https://github.com/MotherofallVPNs/MoaV/releases/tag/v2.5.1) is the current server release. See [Update: MoaV 2.5.1](#update-2-5-1).
+- **Patch:** [MoaV v2.5.1](https://github.com/MotherofallVPNs/MoaV/releases/tag/v2.5.1) is a patch on top of 2.5.0. See [Update: MoaV 2.5.1](#update-2-5-1).
+- **Current:** [MoaV v2.5.2](https://github.com/MotherofallVPNs/MoaV/releases/tag/v2.5.2) is the current server release.
 
 ## What we found
 

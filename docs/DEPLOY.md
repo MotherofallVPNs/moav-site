@@ -14,6 +14,9 @@ Deploy MoaV on any VPS in minutes. The flow is the same everywhere: create an Ub
 
 The installer is safe to re-run and prompts for everything it needs. On low-RAM hosts it offers to add a swapfile so image builds don't get OOM-killed.
 
+!!! tip "No terminal? Do steps 2 and 3 from your phone"
+    Once the VPS exists, [MoaV Deploy](deploy/index.md) (Android and iOS) takes it from there: add the server by IP with its root password or an SSH key, then tap **Start install**. It runs the install over SSH, detached, so you can close the app while it works.
+
 ---
 
 ## Hetzner

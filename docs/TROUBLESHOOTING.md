@@ -10,7 +10,7 @@ Before diving into specific issues, run the built-in diagnostics:
 moav doctor
 ```
 
-This runs all checks automatically and tells you exactly what's wrong:
+This runs all checks automatically and tells you exactly what's wrong. No terminal handy? The **Health** tab in [MoaV Deploy](deploy/index.md) runs the same checks from your phone.
 
 - **docker** — Docker daemon running, Compose installed, disk usage
 - **memory** — Available RAM, warns if too low for your config
@@ -347,11 +347,14 @@ Cannot connect to tcp endpoint SERVER:8080 due to timeout
    docker compose logs wstunnel
    ```
 
-4. **Rebuild after update** (if you updated MoaV):
+4. **Apply the update** (if you ran `moav update` but never applied it, wstunnel still runs the old image):
    ```bash
-   docker compose --profile wireguard build wstunnel
-   docker compose --profile wireguard up -d
+   moav apply wireguard    # 2.5.1+: rebuilds and recreates the wireguard profile, wstunnel included
+   # Legacy (pre-2.5.1): docker compose --profile wireguard build wstunnel
+   #                     docker compose --profile wireguard up -d
    ```
+
+<!-- LEGACY-PRE-2.5.1: remove together with the other legacy update guidance (MoaV CHANGELOG 2.5.1, Deprecated) -->
 
 ### AmneziaWG not connecting
 
@@ -1140,6 +1143,8 @@ moav update
     moav update
     ```
 
+Whichever solution gets `moav update` through, it has only pulled the code. Finish with `moav apply` (2.5.1+) to rebuild and recreate the containers. See [Update finished, but the server still runs the old version](#update-finished-but-the-server-still-runs-the-old-version).
+
 ### Recovering from failed updates
 
 If an update fails partway through:
@@ -1647,7 +1652,7 @@ docker exec moav-grafana wget -qO- http://xray-exporter:9103/metrics | grep coun
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | `GeoIP: could not load ...` | Database not downloaded | Run `geoip-updater` (see step 1) |
-| `GeoIP: maxminddb not installed` | Exporter image outdated | Rebuild: `docker compose build singbox-exporter` |
+| `GeoIP: maxminddb not installed` | Exporter image outdated | Rebuild and recreate it: `moav apply singbox-exporter` (2.5.1+; older: `moav build singbox-exporter`, then `moav start monitoring`) |
 | Metrics show only `country="XX"` | Database loaded but IPs not resolving | DB may be corrupt — re-run `geoip-updater` |
 | sing-box geo works but xray doesn't | Xray log format issue | Check `docker logs moav-xray` for `accepted` lines with IPs |
 | WireGuard shows geo but sing-box doesn't | Clash API not reachable | Check `docker logs moav-singbox-exporter` for API errors |
@@ -1917,7 +1922,8 @@ docker compose restart snowflake
 docker compose up -d --force-recreate snowflake
 
 # Or use moav (handles this automatically)
-moav stop snowflake && moav start snowflake
+moav apply snowflake                          # 2.5.1+
+moav stop snowflake && moav start snowflake   # any version
 ```
 
 ### Check resource usage
