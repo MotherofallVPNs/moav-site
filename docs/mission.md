@@ -28,11 +28,14 @@ MoaV is built around a different assumption: no single route survives every cens
 
 MoaV turns a low-cost server into a multi-protocol circumvention node. It automates setup, generates user bundles, and supports multiple transports so operators do not have to assemble a stack by hand.
 
+The same deployment does something less obvious. The one command that stands up your private node can, if you opt in, relay surplus capacity to the shared circumvention networks other people already depend on: Psiphon Conduit, Tor Snowflake, and MahsaNet. Every personal MoaV server can also become part of the shared anti-censorship infrastructure everyone else depends on.
+
 The goal is simple:
 
 - make deployment fast for trusted operators
 - support many fallback protocols
 - reduce dependence on one provider or domain
+- turn spare capacity into shared infrastructure for other networks
 - make operator documentation clear
 - keep the code open source and auditable
 - help communities add capacity before the next shutdown

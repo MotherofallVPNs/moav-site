@@ -22,7 +22,9 @@ MoaV gives trusted operators a repeatable way to deploy multi-protocol access no
 - monitoring and health checks
 - bandwidth donation paths
 
-This turns spare servers and community support into usable circumvention capacity.
+This turns spare servers and community support into usable circumvention capacity, for the operator's own circle and, when donation paths are switched on, for the shared networks millions of others already rely on.
+
+Early signs are concrete. Two MoaV test nodes have relayed roughly 2.9 TB of Psiphon traffic to users in more than 180 regions; one of them has no private users of its own and exists purely to donate, yet still relayed about 0.7 TB. These are test nodes, and the figure is Conduit relay volume (download plus upload) from the operators' own reproducible accounting rather than an audited network total, but it shows the contribution layer carrying real traffic.
 
 ## Expected outcomes
 

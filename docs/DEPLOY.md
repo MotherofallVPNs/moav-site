@@ -1,6 +1,6 @@
 # VPS Deployment
 
-Deploy MoaV on any VPS in minutes. The flow is the same everywhere: create an Ubuntu server, SSH in, and run the one-line installer.
+Deploy MoaV on any VPS in minutes. The flow is the same everywhere: create an Ubuntu server, SSH in, and run the one-line installer. No domain is required — without one it installs in domainless (IP-only) mode — and the same setup wizard can turn on the donate paths that make your server part of the shared circumvention networks.
 
 ## How It Works
 

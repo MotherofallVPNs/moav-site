@@ -1,6 +1,6 @@
 # MoaV Client
 
-**[moav-client](https://github.com/MotherofallVPNs/moav-client)** is a standalone, self-hosted client for MoaV servers. You run it on your own Linux box, home server, or desktop; it ingests a MoaV subscription bundle, probes every endpoint end-to-end through its tunnel, load-balances across the healthy ones, and exposes a single local **SOCKS5 / HTTP CONNECT** proxy for the rest of your machine to use. A dark React dashboard — styled to match the MoaV admin panel — gives live visibility into endpoint health, per-protocol throughput, routing rules, and logs.
+**[moav-client](https://github.com/MotherofallVPNs/moav-client)** is a self-hosted gateway for MoaV servers: a box on your own home or local network — a Linux box, home server, or desktop — that other devices route through. It ingests a MoaV subscription bundle, probes every endpoint end-to-end through its tunnel, load-balances across the healthy ones, automatically fails over when one dies, and exposes a single local **SOCKS5 / HTTP CONNECT** proxy for the rest of your network to use. A dark React dashboard — styled to match the MoaV admin panel — gives live visibility into endpoint health, per-protocol throughput, routing rules, and logs.
 
 ![moav-client dashboard walkthrough](assets/moav-client-dashboard.gif)
 

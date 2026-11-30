@@ -7,6 +7,12 @@ client-side circumvention (Fragment, fake-SNI, rotating configs). MoaV already
 generates everything MahsaNG needs — this guide shows the fastest way to get a
 user connected.
 
+Importing a config by hand is one side of it. The same server can also publish
+its configs to MahsaNet's own distribution, so the app discovers your server
+automatically for people who have no operator to ask — one more way a personal
+server becomes shared infrastructure. See
+[donating configs to MahsaNet](protocols.md#mahsanet).
+
 > **TL;DR:** every user bundle already contains a base64 **V2Ray subscription**
 > — in `subscription.txt` and as a click-to-copy block at the top of the
 > bundle's `README.html`. Paste it once into MahsaNG to import all proxy

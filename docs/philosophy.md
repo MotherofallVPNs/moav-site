@@ -22,6 +22,8 @@ MoaV was created to **democratize access to anti-censorship tools**. Running a V
 
 MoaV packages 18+ circumvention transports and fallback paths, plus optional Psiphon, Tor and MahsaNet donation integrations, into a single deployment. One command deploys all of them. A $5 VPS is enough. The goal is simple: make it as easy as possible for anyone with a spare server to provide reliable internet access to people who need it.
 
+MoaV does not reinvent the parts that already work. The protocols run on the same engines the community has hardened for years, sing-box and Xray, and for connecting a single phone we point people at mature clients like Hiddify rather than shipping our own. MoaV is not trying to be a better management panel than projects like Hiddify Manager. What is genuinely new is the layer on top: the same command that stands up your server can also fold it into the shared circumvention networks and measure what that capacity actually carries.
+
 ## What Infrastructure Actually Means
 
 Here is the difference between using a tool and being infrastructure.
@@ -54,7 +56,7 @@ MoaV's approach: run multiple fallback routes. Each protocol uses a different ga
 | Active probing | Shadowsocks-2022 AEAD ciphers resist probes; decoy site serves innocent content |
 | Throttling | Hysteria2's QUIC maximizes throughput on constrained links |
 
-You don't know which protocol will survive the next shutdown. Neither does the censor. Running many of them is not inefficient. It is the point. See [Supported Protocols](protocols.md) for the full list.
+You don't know which protocol will survive the next shutdown. Neither does the censor. Running many of them is not inefficient. It is the point. Open MahsaServer statistics put the median working life of a single config inside Iran at roughly twelve days, which is why a multi-protocol stack that fails over automatically is not redundancy for its own sake. See [Supported Protocols](protocols.md) for the full list.
 
 ## The Internet Is Closing
 

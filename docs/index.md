@@ -1,6 +1,6 @@
 # MoaV Documentation
 
-**MoaV (Mother of all VPNs)** is a free, open-source multi-protocol censorship circumvention stack. Deploy a full arsenal of [anti-censorship protocols](protocols.md) on any VPS or home server with a single command.
+**MoaV (Mother of all VPNs)** is a free, open-source multi-protocol censorship circumvention stack. Deploy a full arsenal of [anti-censorship protocols](protocols.md) on any VPS or home server with a single command. That same command can also turn the server into shared anti-censorship infrastructure, relaying surplus capacity to Psiphon, Tor, and MahsaNet for people who have no server of their own.
 
 MoaV generates ready-to-use **client bundles** for each user, containing config files, QR codes, and step-by-step instructions (in English and Farsi) for each enabled and successfully configured user-facing protocol. Non-technical users simply open the bundle's `README.html` in their browser, scan a QR code, and connect. No manual configuration needed.
 
