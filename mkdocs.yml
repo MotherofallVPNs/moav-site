@@ -136,6 +136,34 @@ plugins:
             Quick Start: شروع سریع
             Video Tutorials: آموزش‌های ویدیویی
             Supported Protocols: پروتکل‌های پشتیبانی‌شده
+            Blog: وبلاگ
+            About: درباره
+            Architecture: معماری
+            Mission: مأموریت
+            Impact: تأثیر
+            Threat Model: مدل تهدید
+            Philosophy: فلسفه
+            Getting Started: شروع کار
+            Setup Guide: راهنمای راه‌اندازی
+            DNS Configuration: تنظیمات DNS
+            VPS Deployment: استقرار روی VPS
+            "MoaV Deploy (phone app)": "اپ MoaV Deploy (گوشی)"
+            Run MoaV with an AI agent: اجرای MoaV با ایجنت هوش مصنوعی
+            User Guides: راهنمای کاربران
+            Client Apps: اپلیکیشن‌های کاربر
+            MoaV Client: کلاینت MoaV
+            "The moav:// Bundle": "بستهٔ moav://"
+            MahsaNG Import: افزودن به MahsaNG
+            CLI Reference: مرجع خط فرمان
+            Monitoring: مانیتورینگ
+            Troubleshooting: عیب‌یابی
+            Security: امنیت
+            OPSEC Guide: راهنمای OPSEC
+            The Decoy Website: وب‌سایت پوششی
+            Support MoaV: حمایت از MoaV
+            Developer: توسعه‌دهندگان
+            "Development & Testing": توسعه و تست
+            Translating the Docs: ترجمهٔ مستندات
         - locale: ru
           name: Русский
           build: true
