@@ -403,7 +403,7 @@ moav doctor net   # sysctl + افت بسته + PMTU + CGNAT + MTU هر رابط 
 
 | داده | مدت نگهداری |
 |---|---|
-| متریک‌های Prometheus | مقدار `PROMETHEUS_RETENTION_TIME` (۹۰ روز) یا `PROMETHEUS_RETENTION_SIZE` (۲ گیگابایت)، هر کدام زودتر برسد |
+| متریک‌های Prometheus | مقدار `PROMETHEUS_RETENTION_TIME` (۱۵ روز) یا `PROMETHEUS_RETENTION_SIZE` (۲ گیگابایت)، هر کدام زودتر برسد |
 | لاگ کانتینرها | برای هر کانتینر `LOG_MAX_SIZE` x `LOG_MAX_FILES` (۳ فایل ۱۰ مگابایتی) |
 | لاگ journal در systemd | سقف ۲۰۰ مگابایت (پایین را ببینید) |
 | بسته‌های کاربران در `outputs/` | تا وقتی خودتان پاکشان کنید؛ اطلاعات ورود فعال دارند |
