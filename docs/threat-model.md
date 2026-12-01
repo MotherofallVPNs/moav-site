@@ -4,7 +4,7 @@ MoaV is useful because it improves access resilience. It does not make every use
 
 This page explains what MoaV is designed to protect, what it does not protect, and what operators should assume before deploying it.
 
-**What the server stores about users:** volume and liveness per user, never a link between a user and a destination. The full policy, including what an operator can optionally switch on and the limits of anonymising a small population, is in [What MoaV Records](OPSEC.md#what-moav-records).
+**What the server stores about users:** volume and liveness per user, never a link between a user and a destination. MoaV collects no user telemetry and phones nothing home, and the traffic and usage metrics a node does keep age out after 15 days by default. The full policy, including what an operator can optionally switch on and the limits of anonymising a small population, is in [What MoaV Records](OPSEC.md#what-moav-records).
 
 ## Who MoaV is meant to help
 
@@ -61,7 +61,7 @@ Even when traffic content is encrypted, metadata can remain visible. Examples in
 - operator logs
 - destination-side account activity
 
-MoaV should minimize unnecessary logs and make safer defaults easy, but operators remain responsible for how they host, monitor, and share access.
+MoaV minimizes logging by default, collects no user telemetry, and ages out the metrics it keeps after 15 days, but operators remain responsible for how they host, monitor, and share access.
 
 ## Operator safety principles
 

@@ -10,6 +10,12 @@ A $5/month VPS or a Raspberry Pi in a spare room is enough. [Quick Start](quick-
 
 If you already run one, the most useful next step is **giving bundles to people who need them** — see [sharing safely](OPSEC.md#sharing-bundles-safely) first, because how you distribute matters as much as that you do.
 
+### The contribution layer
+
+The same one command that stands up your server, or the same tap in the MoaV Deploy app, can also turn it into shared anti-censorship infrastructure. With donate mode on, your node relays surplus capacity to the networks other people already depend on, Psiphon Conduit, Tor Snowflake, and MahsaNet, without touching the service you run for your own circle.
+
+This is the part that compounds. A server set up for one family becomes, at no extra effort, a relay for strangers who could never reach those networks directly. A server with no private users of its own is still worth running for this alone, and one of the project's own test nodes exists purely to donate.
+
 ### Donate bandwidth instead of users
 
 You can help even without users of your own, by relaying traffic for existing circumvention networks. Both are opt-in, capped, and run alongside everything else:

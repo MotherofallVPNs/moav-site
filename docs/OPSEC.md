@@ -403,7 +403,7 @@ Until 2.2.0 one exception existed and was not intentional: a third-party monitor
 
 | data | retention |
 |---|---|
-| Prometheus metrics | `PROMETHEUS_RETENTION_TIME` (90 days) or `PROMETHEUS_RETENTION_SIZE` (2 GB), whichever comes first |
+| Prometheus metrics | `PROMETHEUS_RETENTION_TIME` (15 days) or `PROMETHEUS_RETENTION_SIZE` (2 GB), whichever comes first |
 | Container logs | `LOG_MAX_SIZE` x `LOG_MAX_FILES` per container (10 MB x 3) |
 | systemd journal | capped at 200 MB (see below) |
 | User bundles in `outputs/` | until you delete them — they contain working credentials |

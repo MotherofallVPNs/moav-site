@@ -1,6 +1,6 @@
 # MoaV Deploy
 
-**MoaV Deploy** is a phone app for Android and iOS that installs, manages and monitors your own [MoaV](https://github.com/MotherofallVPNs/MoaV) server over SSH. It drives the `moav` CLI on the server and gives you a phone-sized control panel for the things you do every week: add a user, hand out a bundle as a QR code, restart a service, check health.
+**MoaV Deploy** is a phone app for Android and iOS that installs, manages and monitors your own [MoaV](https://github.com/MotherofallVPNs/MoaV) server over SSH. It drives the `moav` CLI on the server and gives you a phone-sized control panel for the things you do every week: add a user, hand out a bundle as a QR code, restart a service, check health. It removes the last technical barrier to running your own node — no terminal, no Linux experience, and no domain required.
 
 !!! warning "A server admin tool, not a VPN client"
     MoaV Deploy never routes your phone's traffic. To connect *to* a MoaV server, use any of the [client apps](../CLIENTS.md) with the bundle this app produces.
