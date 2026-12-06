@@ -681,7 +681,9 @@ Most protocols just work once the subscription is imported. These have quirks wo
     Lantern is an experimental protocol that the operator turns on with `ENABLE_LANTERN=true`. If your bundle has a `lantern.json` file, it is on. That one file carries five Lantern protocols (Shadowsocks-2022, Samizdat, Reflex, Hysteria2X and ALGeneva). The client tries all five, keeps the one that works, and moves to another by itself when one gets blocked.
 
     !!! warning "It only runs on a Linux or macOS computer"
-        Lantern needs the **lantern-box** client, and upstream publishes it for **Linux and macOS only**. There is no iOS, Android or Windows app, no QR code and no share link. **sing-box, Hiddify and v2rayNG cannot load `lantern.json`**: it uses protocols those apps do not have. On a phone or on Windows, use another protocol from your bundle.
+        Lantern needs the **lantern-box** client, and upstream publishes it for **Linux and macOS only**. There is no iOS, Android or Windows app, no QR code and no share link. **sing-box, Hiddify and v2rayNG cannot load `lantern.json`**: it uses protocols those apps do not have (Samizdat, Reflex and ALGeneva exist only in lantern-box). On a phone or on Windows, use another protocol from your bundle.
+
+        The all-platform app at [lantern.io/download](https://lantern.io/download) is Lantern's **own managed VPN** — a different product that fetches its own servers from Lantern and **cannot open a MoaV `lantern.json`**. Installing it will not connect you to this server; use the `lantern-box` command-line client below instead.
 
     **Your config file:** `lantern.json` (a server with an IPv6 address also ships `lantern-ipv6.json`, the same config pointed at that address)
 
@@ -700,7 +702,7 @@ Most protocols just work once the subscription is imported. These have quirks wo
 
     ```bash
     tar -xzf lantern-box_*.tar.gz
-    ./lantern-box --version
+    ./lantern-box --help
     ```
 
     ### Connect with lantern.json
