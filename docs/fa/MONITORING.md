@@ -27,6 +27,7 @@
 - **WireGuard Exporter**: متریک‌های همتاها (peer) و ترافیک VPN، با برچسب کشور از GeoIP
 - **AmneziaWG Exporter**: متریک‌های ترافیک هر همتا، با برچسب کشور از GeoIP
 - **Telemt Exporter**: سلامت pool اتصال‌های MTProxy، در دسترس بودن DC‌ها و کیفیت اتصال بالادستی (upstream)
+- **Lantern Exporter**: ترافیک، اتصال‌ها و کلاینت‌های متصل Lantern به تفکیک پروتکل، که از Clash API در lantern-box خوانده می‌شود
 - **Snowflake Exporter**: متریک‌های اهدا به Tor (تعداد افرادی که سرویس گرفته‌اند و پهنای باند اهداشده)
 - **پایگاه‌دادهٔ GeoIP**: پایگاه‌دادهٔ کشورها از [DB-IP Lite](https://db-ip.com/db/lite.php) برای تبدیل آفلاین IP به کشور
 
@@ -50,7 +51,7 @@ moav start monitoring
 
 ## داشبوردهای آماده { #pre-built-dashboards }
 
-ده داشبورد خودکار آماده می‌شود و لازم نیست چیزی وارد کنید یا بسازید. در Grafana همه در پوشهٔ **MoaV** قرار دارند.
+یازده داشبورد خودکار آماده می‌شود و لازم نیست چیزی وارد کنید یا بسازید. در Grafana همه در پوشهٔ **MoaV** قرار دارند.
 
 | داشبورد | چه چیزی نشان می‌دهد |
 |---|---|
@@ -62,6 +63,7 @@ moav start monitoring
 | **Xray (XHTTP)** | اتصال‌ها و نرخ انتقال XHTTP / XDNS |
 | **Telegram MTProxy** | اتصال‌های telemt، سلامت pool و تغییرات کانفیگ |
 | **DNS Tunnels & GooseRelay** | ترافیک dnstt، Slipstream، MasterDNS، XDNS و GooseRelay. برای dnstt در سطح پروتکل API متریک وجود ندارد؛ پنل‌هایش فقط داده‌های کانتینر و شبکه را نشان می‌دهند |
+| **Lantern** | ترافیک، اتصال‌ها و کلاینت‌های متصل به تفکیک پنج پروتکل Lantern (Shadowsocks-2022، Samizdat، Reflex، Hysteria2 و ALGeneva). این داده‌ها را `lantern-exporter` از Clash API در lantern-box می‌خواند؛ این API فقط روی شبکهٔ Docker گوش می‌دهد و هیچ‌وقت بیرون منتشر نمی‌شود. نمودار به تفکیک کاربر ندارد، چون lantern-box گزارش نمی‌دهد هر اتصال مال کدام کاربر است؛ برای اینکه ببینید کدام کاربران Lantern دارند، پنل مدیریت را نگاه کنید |
 | **Conduit** | پهنای باند اهداشده به کاربران Psiphon و مجموع آن از ابتدا |
 | **Snowflake** | پهنای باند اهداشده به کاربران Tor و اتصال‌های کلاینت‌ها |
 

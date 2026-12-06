@@ -22,6 +22,7 @@ MoaV deploys 18+ circumvention transports and fallback paths, plus optional Psip
 | [dnstt](#dnstt) | 53/udp | Medium | Low | Yes |
 | [MasterDNS](#masterdns) | 53/udp | Medium | Medium | Yes |
 | [GooseRelay](#gooserelay) | 8444/tcp | Very High | Low-Medium | No |
+| [Lantern](#lantern) | 8446-8450 (tcp+udp) | Medium | High | No |
 | [Psiphon Conduit](#psiphon-conduit) | dynamic | High | Medium | No |
 | [XHTTP (VLESS+XHTTP+Reality)](#xhttp-vlessxhttpreality) | 2096/tcp | Very High | High | No |
 | [XDNS (VLESS+mKCP+DNS)](#xdns-vlessmkcpdns) | 53/udp | Medium | Low | Yes |
@@ -237,6 +238,25 @@ SOCKS5 tunnelled through a **Google Apps Script** web app that the user deploys 
 - **Encryption:** AES-256-GCM, shared 64-hex `tunnel_key` (in each user's `gooserelay-instructions.txt`)
 - **Requires:** No domain. `PORT_GOOSE` must be reachable from Google's network. The user sets `RELAY_URLS = ['http://SERVER_IP:PORT_GOOSE/tunnel']` in their Apps Script.
 - **Note:** Opt-in — set `ENABLE_GOOSERELAY=true` in `.env`. Egress is routed through sing-box. Real-time apps (Telegram/X) drain the Apps Script quota fast; add more deployments under different Google accounts for capacity.
+
+### Lantern
+
+**Experimental, off by default.** MoaV runs the upstream [lantern-box](https://github.com/getlantern/lantern-box) binary (sing-box plus Lantern's evasion protocols) directly on a config it authors, the same way it runs sing-box. It serves five protocols on five ports, and every user gets a credential of their own on all five. Each bundle carries one file, `lantern.json`, that races the five and moves to another by itself when one is blocked. This is a self-hosted bearer only: there is no manager and no admin API, and nothing is reported to Lantern's own network.
+
+| Protocol | Port | Setting |
+|----------|------|---------|
+| Shadowsocks-2022 | 8446/tcp+udp | `PORT_LANTERN` |
+| Samizdat | 8447/tcp | `PORT_LANTERN_SAMIZDAT` |
+| Reflex | 8448/tcp | `PORT_LANTERN_REFLEX` |
+| Hysteria2 (serves Hysteria2X clients) | 8449/udp | `PORT_LANTERN_HYSTERIA2` |
+| ALGeneva | 8450/tcp | `PORT_LANTERN_ALGENEVA` |
+
+- **Port:** 8446-8450, one per protocol (table above)
+- **Engine:** [lantern-box](https://github.com/getlantern/lantern-box), the upstream release binary run unmodified in its own container
+- **Clients:** the **lantern-box** client only, which upstream ships for **Linux and macOS**. There is no iOS, Android or Windows app, no QR code and no share link, and **sing-box, Hiddify and v2rayNG cannot load `lantern.json`**. Steps: [Client Setup → Protocol-specific notes](CLIENTS.md#protocol-specific-notes).
+- **MoaV settings:** `ENABLE_LANTERN=false` (opt-in) · `LANTERN_PROTOCOLS=` (space-separated subset of `shadowsocks samizdat reflex hysteria2 algeneva`; empty serves all five) · the `PORT_LANTERN*` keys above. Keys and per-user credentials are auto-generated.
+- **Requires:** No domain. Open the ports of the protocols you serve.
+- **Note:** Opt-in: set `ENABLE_LANTERN=true` in `.env` and start the `lantern` profile. Adding or revoking a user restarts the `lantern` container, because lantern-box has no live reload, so connected Lantern clients reconnect. ALGeneva is a plain-HTTP proxy with mutated headers and answers a probe as a proxy, so leave it out of `LANTERN_PROTOCOLS` where active probing is a concern. With the `monitoring` profile, the [Lantern dashboard](MONITORING.md#pre-built-dashboards) splits traffic and connections by protocol.
 
 ### XHTTP (VLESS+XHTTP+Reality)
 

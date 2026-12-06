@@ -30,6 +30,7 @@ Everything below arrives in the bundle you were sent. Opening its **`README.html
 | [Slipstream](https://github.com/Mygod/slipstream-rust) *(deprecated)* | 53/udp | Deprecated in MoaV 2.5.0: off by default and no longer routed. Use MasterDNS or dnstt |
 | [Telegram MTProxy](https://github.com/telemt/telemt) | 993/tcp | Fake-TLS V2, direct Telegram access |
 | [XHTTP (VLESS+XHTTP+Reality)](https://github.com/XTLS/Xray-core) | 2096/tcp | XHTTP transport with Reality TLS, experimental |
+| [Lantern](https://github.com/getlantern/lantern-box) | 8446-8450 | Experimental. Five Lantern protocols in one auto-failover config; needs the lantern-box client (Linux and macOS only) |
 | [Psiphon](https://psiphon.ca/) | Various | Standalone app, uses Psiphon network |
 | [Tor](https://www.torproject.org/) (Snowflake) | Various | Uses Tor network |
 
@@ -99,6 +100,7 @@ Everything below arrives in the bundle you were sent. Opening its **`README.html
 | [WireGuard](https://www.wireguard.com/) | WireGuard | [App Store](https://apps.apple.com/us/app/wireguard/id1451685025) |
 | [AmneziaWG](https://apps.apple.com/app/amneziawg/id6478942365) | AmneziaWG | [App Store](https://apps.apple.com/app/amneziawg/id6478942365) |
 | [TrustTunnel](https://trusttunnel.org/) | TrustTunnel | [GitHub](https://github.com/TrustTunnel/TrustTunnelClient/releases) |
+| [lantern-box](https://github.com/getlantern/lantern-box) | Lantern (command line, `lantern.json`) | [GitHub](https://github.com/getlantern/lantern-box/releases) |
 
 #### Linux
 
@@ -113,6 +115,7 @@ Everything below arrives in the bundle you were sent. Opening its **`README.html
 | [WireGuard](https://www.wireguard.com/) | WireGuard | [Official](https://www.wireguard.com/install/) |
 | [AmneziaWG](https://github.com/amnezia-vpn/amneziawg-linux-kernel-module) | AmneziaWG | `awg-quick` CLI (awg-tools) |
 | [TrustTunnel](https://trusttunnel.org/) | TrustTunnel | [GitHub](https://github.com/TrustTunnel/TrustTunnelClient/releases) |
+| [lantern-box](https://github.com/getlantern/lantern-box) | Lantern (command line, `lantern.json`) | [GitHub](https://github.com/getlantern/lantern-box/releases) |
 | **MoaV Client** | All MoaV protocols | Built-in (Docker) |
 
 ¹ NekoRay: Repository notes it is no longer actively maintained. Consider alternatives like Hiddify or Clash Verge.
@@ -122,6 +125,7 @@ Everything below arrives in the bundle you were sent. Opening its **`README.html
 - Psiphon is not available via MoaV client - use [official Psiphon apps](https://psiphon.ca/download.html)
 - iOS has no official Tor Browser; use [Onion Browser](https://apps.apple.com/us/app/onion-browser/id519296448) instead (Tor Project recommended)
 - Psiphon for Linux is not officially available
+- Lantern has no iOS, Android or Windows client: lantern-box is published for Linux and macOS only, and other apps cannot load `lantern.json`
 
 ## Protocol priority
 Try these in order. If one doesn't work, try the next:
@@ -670,6 +674,64 @@ Most protocols just work once the subscription is imported. These have quirks wo
     3. Connect
 
     **Note:** XHTTP is enabled by default. Disable with `ENABLE_XHTTP=false` in `.env` if not needed.
+
+    ---
+
+??? note "Lantern (Linux and macOS only)"
+    Lantern is an experimental protocol that the operator turns on with `ENABLE_LANTERN=true`. If your bundle has a `lantern.json` file, it is on. That one file carries five Lantern protocols (Shadowsocks-2022, Samizdat, Reflex, Hysteria2X and ALGeneva). The client tries all five, keeps the one that works, and moves to another by itself when one gets blocked.
+
+    !!! warning "It only runs on a Linux or macOS computer"
+        Lantern needs the **lantern-box** client, and upstream publishes it for **Linux and macOS only**. There is no iOS, Android or Windows app, no QR code and no share link. **sing-box, Hiddify and v2rayNG cannot load `lantern.json`**: it uses protocols those apps do not have (Samizdat, Reflex and ALGeneva exist only in lantern-box). On a phone or on Windows, use another protocol from your bundle.
+
+        The all-platform app at [lantern.io/download](https://lantern.io/download) is Lantern's **own managed VPN** — a different product that fetches its own servers from Lantern and **cannot open a MoaV `lantern.json`**. Installing it will not connect you to this server; use the `lantern-box` command-line client below instead.
+
+    **Your config file:** `lantern.json` (a server with an IPv6 address also ships `lantern-ipv6.json`, the same config pointed at that address)
+
+    ### Install lantern-box
+
+    Download the build for your machine from the [lantern-box releases](https://github.com/getlantern/lantern-box/releases) page:
+
+    | Platform | File |
+    |----------|------|
+    | macOS (Apple Silicon) | `lantern-box_<version>_darwin_arm64.tar.gz` |
+    | macOS (Intel) | `lantern-box_<version>_darwin_amd64.tar.gz` |
+    | Linux (x64) | `lantern-box_<version>_linux_amd64.tar.gz`, or the `.deb` / `.rpm` |
+    | Linux (ARM64) | `lantern-box_<version>_linux_arm64.tar.gz`, or the `.deb` / `.rpm` |
+
+    The `.tar.gz` contains the `lantern-box` binary:
+
+    ```bash
+    tar -xzf lantern-box_*.tar.gz
+    ./lantern-box --help
+    ```
+
+    ### Connect with lantern.json
+
+    ```bash
+    # Optional: confirm the file is valid for your lantern-box version
+    ./lantern-box check --config lantern.json
+
+    # Connect (leave it running; Ctrl+C disconnects)
+    ./lantern-box run --config lantern.json
+    ```
+
+    ### Point your apps at the local proxy
+
+    lantern-box does not create a system-wide VPN. It opens a local **SOCKS5/HTTP proxy on `127.0.0.1:1080`**, and only apps you point at that proxy go through Lantern:
+
+    - **Browser or system:** set the SOCKS5 (or HTTP) proxy to host `127.0.0.1`, port `1080`
+    - **Command line:**
+      ```bash
+      curl -x socks5h://127.0.0.1:1080 https://ifconfig.me
+      # Should print your server's IP, not your own
+      ```
+
+    **Good to know:**
+
+    - Treat `lantern.json` like a password. It holds your personal credentials for all five protocols.
+    - When the operator adds or removes a user, the server's Lantern service restarts and open connections drop for a moment. Leave lantern-box running; new connections go through again once the server is back.
+    - On start, lantern-box downloads two GeoIP databases (country and ISP) from `lanterngeo.lantern.io`, a host run by Lantern. On a monitored network that request can show that you run Lantern software. The download is not needed to connect; adding both `--geo-city-url ""` and `--geo-isp-url ""` to the `run` command turns it off (either flag alone still contacts the host for the other database).
+    - Not connecting? See [Lantern not connecting](TROUBLESHOOTING.md#lantern-not-connecting).
 
     ---
 
