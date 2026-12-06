@@ -15,7 +15,7 @@
 **دامنه (اختیاری، ولی توصیه می‌شود):**
 
 - لازم است برای: Trojan، AnyTLS، Hysteria2، TrustTunnel، حالت CDN و تونل‌های DNS (dnstt، MasterDNS، XDNS)
-- لازم نیست برای: Reality، XHTTP، Shadowsocks-2022، Snell، WireGuard، AmneziaWG، Telegram MTProxy، پنل مدیریت، Conduit و Snowflake
+- لازم نیست برای: Reality، XHTTP، Shadowsocks-2022، Snell، WireGuard، AmneziaWG، Telegram MTProxy، Lantern، پنل مدیریت، Conduit و Snowflake
 - فهرست پروتکل‌به‌پروتکل: [آیا به دامنه نیاز دارم؟](DNS.md#do-i-need-a-domain)
 - اگر دامنه ندارید، [حالت بدون دامنه](#domainless-mode) را ببینید
 
@@ -40,6 +40,11 @@
 | 2096/tcp | TCP | XHTTP (VLESS+XHTTP+Reality) | نه |
 | 53/udp | UDP | تونل‌های DNS: dnstt، MasterDNS و XDNS (همه از طریق dns-router روی پورت 53 مشترک‌اند) | بله |
 | 8444/tcp | TCP | GooseRelay (وقتی `ENABLE_GOOSERELAY=true` باشد) | نه |
+| 8446/tcp+udp | TCP+UDP | Lantern: Shadowsocks-2022 (وقتی `ENABLE_LANTERN=true` باشد) | نه |
+| 8447/tcp | TCP | Lantern: Samizdat (وقتی `ENABLE_LANTERN=true` باشد) | نه |
+| 8448/tcp | TCP | Lantern: Reflex (وقتی `ENABLE_LANTERN=true` باشد) | نه |
+| 8449/udp | UDP | Lantern: Hysteria2 برای کلاینت‌های Hysteria2X (وقتی `ENABLE_LANTERN=true` باشد) | نه |
+| 8450/tcp | TCP | Lantern: ALGeneva (وقتی `ENABLE_LANTERN=true` باشد) | نه |
 | 80/tcp | TCP | Let's Encrypt | بله (هنگام راه‌اندازی) |
 
 ---
@@ -204,6 +209,7 @@ ENABLE_MASTERDNS=true
 ENABLE_XDNS=true
 ENABLE_TRUSTTUNNEL=true
 ENABLE_GOOSERELAY=false
+ENABLE_LANTERN=false           # آزمایشی و اختیاری: کلاینت lantern-box لازم دارد (لینوکس/macOS)
 ENABLE_CONDUIT=true
 ENABLE_ADMIN_UI=true
 ```
@@ -264,7 +270,7 @@ moav start proxy admin wireguard # به‌اضافهٔ WireGuard
 moav start all                   # همه‌چیز
 ```
 
-جدول کامل پروفایل‌ها، سرویس‌ها و متغیرهای `ENABLE_*` در [مرجع خط فرمان ← پروفایل‌ها](CLI.md#profiles) آمده است. پروفایل‌های رایج: `proxy`، `xhttp`، `wireguard`، `amneziawg`، `dnstunnel`، `trusttunnel`، `telegram`، `admin`، `conduit`، `snowflake`، `gooserelay` و `monitoring`. از نسخهٔ 1.8.2 به بعد، `moav start` پروفایل‌هایی را که `ENABLE_*` آن‌ها در `.env` برابر `false` است کنار می‌گذارد؛ سرویس غیرفعال هیچ‌وقت اشتباهی بالا نمی‌آید.
+جدول کامل پروفایل‌ها، سرویس‌ها و متغیرهای `ENABLE_*` در [مرجع خط فرمان ← پروفایل‌ها](CLI.md#profiles) آمده است. پروفایل‌های رایج: `proxy`، `xhttp`، `wireguard`، `amneziawg`، `dnstunnel`، `trusttunnel`، `telegram`، `admin`، `conduit`، `snowflake`، `gooserelay`، `lantern` و `monitoring`. از نسخهٔ 1.8.2 به بعد، `moav start` پروفایل‌هایی را که `ENABLE_*` آن‌ها در `.env` برابر `false` است کنار می‌گذارد؛ سرویس غیرفعال هیچ‌وقت اشتباهی بالا نمی‌آید.
 
 **باز کردن پورت‌ها در فایروال:**
 ```bash
@@ -292,6 +298,13 @@ ufw allow 51821/udp   # WireGuard مبهم‌سازی‌شده
 
 # XHTTP
 ufw allow 2096/tcp   # VLESS+XHTTP+Reality
+
+# Lantern (فقط اگر ENABLE_LANTERN=true باشد)
+ufw allow 8446       # Shadowsocks-2022 (TCP+UDP)
+ufw allow 8447/tcp   # Samizdat
+ufw allow 8448/tcp   # Reflex
+ufw allow 8449/udp   # Hysteria2 (کلاینت‌های Hysteria2X)
+ufw allow 8450/tcp   # ALGeneva
 
 # تونل DNS
 ufw allow 53/udp
@@ -339,6 +352,7 @@ ls outputs/bundles/
 - `amneziawg.conf`: کانفیگ AmneziaWG (اگر فعال باشد)
 - `trusttunnel.txt`: اطلاعات ورود TrustTunnel (اگر فعال باشد)
 - `xhttp.txt`: لینک اتصال XHTTP (اگر فعال باشد)
+- `lantern.json`: کانفیگ Lantern برای کلاینت lantern-box؛ فقط روی لینوکس و macOS کار می‌کند و کد QR یا لینک اتصال ندارد (فقط اگر `ENABLE_LANTERN=true` باشد)
 - `dnstt-instructions.txt`: راهنمای تونل DNS
 
 **راه‌های دانلود:**

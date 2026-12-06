@@ -30,6 +30,7 @@
 | [Slipstream](https://github.com/Mygod/slipstream-rust) *(منسوخ)* | 53/udp | در MoaV 2.5.0 منسوخ شده: پیش‌فرض خاموش است و دیگر مسیردهی نمی‌شود. از MasterDNS یا dnstt استفاده کنید |
 | [Telegram MTProxy](https://github.com/telemt/telemt) | 993/tcp | حالت Fake-TLS V2؛ دسترسی مستقیم به تلگرام |
 | [XHTTP (VLESS+XHTTP+Reality)](https://github.com/XTLS/Xray-core) | 2096/tcp | ترنسپورت XHTTP با Reality TLS؛ آزمایشی |
+| [Lantern](https://github.com/getlantern/lantern-box) | 8446-8450 | آزمایشی. پنج پروتکل Lantern در یک کانفیگ که خودش بین آن‌ها جابه‌جا می‌شود؛ کلاینت lantern-box لازم دارد (فقط لینوکس و macOS) |
 | [Psiphon](https://psiphon.ca/) | متغیر | اپ مستقل؛ از شبکهٔ Psiphon استفاده می‌کند |
 | [Tor](https://www.torproject.org/) (Snowflake) | متغیر | از شبکهٔ Tor استفاده می‌کند |
 
@@ -99,6 +100,7 @@
 | [WireGuard](https://www.wireguard.com/) | WireGuard | [App Store](https://apps.apple.com/us/app/wireguard/id1451685025) |
 | [AmneziaWG](https://apps.apple.com/app/amneziawg/id6478942365) | AmneziaWG | [App Store](https://apps.apple.com/app/amneziawg/id6478942365) |
 | [TrustTunnel](https://trusttunnel.org/) | TrustTunnel | [GitHub](https://github.com/TrustTunnel/TrustTunnelClient/releases) |
+| [lantern-box](https://github.com/getlantern/lantern-box) | Lantern (خط فرمان، با `lantern.json`) | [GitHub](https://github.com/getlantern/lantern-box/releases) |
 
 #### Linux
 
@@ -113,6 +115,7 @@
 | [WireGuard](https://www.wireguard.com/) | WireGuard | [سایت رسمی](https://www.wireguard.com/install/) |
 | [AmneziaWG](https://github.com/amnezia-vpn/amneziawg-linux-kernel-module) | AmneziaWG | دستور `awg-quick` در خط فرمان (از awg-tools) |
 | [TrustTunnel](https://trusttunnel.org/) | TrustTunnel | [GitHub](https://github.com/TrustTunnel/TrustTunnelClient/releases) |
+| [lantern-box](https://github.com/getlantern/lantern-box) | Lantern (خط فرمان، با `lantern.json`) | [GitHub](https://github.com/getlantern/lantern-box/releases) |
 | **MoaV Client** | همهٔ پروتکل‌های MoaV | داخلی (Docker) |
 
 ¹ دربارهٔ NekoRay: در مخزن پروژه نوشته‌اند که دیگر فعالانه نگهداری نمی‌شود. جایگزین‌هایی مثل Hiddify یا Clash Verge را در نظر بگیرید.
@@ -122,6 +125,7 @@
 - ابزار Psiphon از طریق کلاینت MoaV در دسترس نیست؛ از [اپ‌های رسمی Psiphon](https://psiphon.ca/download.html) استفاده کنید
 - برای iOS مرورگر رسمی Tor Browser وجود ندارد؛ به‌جایش از [Onion Browser](https://apps.apple.com/us/app/onion-browser/id519296448) استفاده کنید (توصیهٔ Tor Project)
 - نسخهٔ رسمی Psiphon برای لینوکس وجود ندارد
+- Lantern کلاینت iOS، اندروید یا ویندوز ندارد: lantern-box فقط برای لینوکس و macOS منتشر می‌شود و اپ‌های دیگر نمی‌توانند `lantern.json` را باز کنند
 
 ## ترتیب امتحان کردن پروتکل‌ها { #protocol-priority }
 این‌ها را به ترتیب امتحان کنید. اگر یکی کار نکرد، سراغ بعدی بروید:
@@ -697,6 +701,62 @@
     3. وصل شوید
 
     **نکته:** XHTTP پیش‌فرض روشن است. اگر لازمش ندارید، با `ENABLE_XHTTP=false` در `.env` خاموشش کنید.
+
+    ---
+
+??? note "Lantern (فقط لینوکس و macOS)"
+    Lantern یک پروتکل آزمایشی است که گردانندهٔ سرور آن را با `ENABLE_LANTERN=true` روشن می‌کند. اگر در بسته‌تان فایل `lantern.json` هست، یعنی روشن است. همین یک فایل پنج پروتکل Lantern را در خود دارد (Shadowsocks-2022، Samizdat، Reflex، Hysteria2X و ALGeneva). کلاینت هر پنج پروتکل را امتحان می‌کند، با آنکه جواب می‌دهد وصل می‌ماند و اگر مسدود شد، خودش سراغ یکی دیگر می‌رود.
+
+    !!! warning "فقط روی کامپیوتر لینوکس یا macOS اجرا می‌شود"
+        Lantern کلاینت **lantern-box** را لازم دارد و سازنده‌اش آن را **فقط برای لینوکس و macOS** منتشر می‌کند. اپ iOS، اندروید یا ویندوز ندارد و کد QR و لینک اتصال هم در کار نیست. **اپ‌های sing-box، Hiddify و v2rayNG نمی‌توانند `lantern.json` را باز کنند**، چون این فایل از پروتکل‌هایی استفاده می‌کند که آن اپ‌ها ندارند. روی گوشی یا ویندوز، از پروتکل دیگری در بسته‌تان استفاده کنید.
+
+    **فایل کانفیگ شما:** `lantern.json` (اگر سرور نشانی IPv6 داشته باشد، فایل `lantern-ipv6.json` هم در بسته هست؛ همان کانفیگ است که به آن نشانی وصل می‌شود)
+
+    ### نصب lantern-box { #install-lantern-box }
+
+    نسخهٔ مناسب دستگاهتان را از صفحهٔ [انتشارهای lantern-box](https://github.com/getlantern/lantern-box/releases) دانلود کنید:
+
+    | پلتفرم | فایل |
+    |----------|------|
+    | macOS (Apple Silicon) | `lantern-box_<version>_darwin_arm64.tar.gz` |
+    | macOS (Intel) | `lantern-box_<version>_darwin_amd64.tar.gz` |
+    | لینوکس (x64) | `lantern-box_<version>_linux_amd64.tar.gz` یا بستهٔ `.deb` / `.rpm` |
+    | لینوکس (ARM64) | `lantern-box_<version>_linux_arm64.tar.gz` یا بستهٔ `.deb` / `.rpm` |
+
+    فایل اجرایی `lantern-box` داخل همین فایل `.tar.gz` است:
+
+    ```bash
+    tar -xzf lantern-box_*.tar.gz
+    ./lantern-box --version
+    ```
+
+    ### اتصال با lantern.json { #connect-with-lanternjson }
+
+    ```bash
+    # اختیاری: مطمئن شوید فایل برای نسخهٔ lantern-box شما معتبر است
+    ./lantern-box check --config lantern.json
+
+    # اتصال (بگذارید باز بماند؛ با Ctrl+C قطع می‌شود)
+    ./lantern-box run --config lantern.json
+    ```
+
+    ### اپ‌ها را به پروکسی محلی وصل کنید { #point-your-apps-at-the-local-proxy }
+
+    کلاینت lantern-box برای کل سیستم VPN نمی‌سازد. یک **پروکسی محلی SOCKS5/HTTP روی `127.0.0.1:1080`** باز می‌کند و فقط اپ‌هایی که روی این پروکسی تنظیمشان کنید از Lantern رد می‌شوند:
+
+    - **مرورگر یا تنظیمات سیستم:** پروکسی SOCKS5 (یا HTTP) را روی نشانی `127.0.0.1` و پورت `1080` بگذارید
+    - **خط فرمان:**
+      ```bash
+      curl -x socks5h://127.0.0.1:1080 https://ifconfig.me
+      # باید IP سرور را نشان بدهد، نه IP خودتان را
+      ```
+
+    **خوب است بدانید:**
+
+    - با `lantern.json` مثل رمز عبور رفتار کنید. اطلاعات ورود شخصی شما برای هر پنج پروتکل داخل آن است.
+    - وقتی گردانندهٔ سرور کاربری اضافه یا حذف می‌کند، سرویس Lantern روی سرور ری‌استارت می‌شود و اتصال‌های باز چند لحظه قطع می‌شوند. lantern-box را نبندید؛ سرور که برگردد، اتصال‌های تازه دوباره برقرار می‌شوند.
+    - کلاینت lantern-box موقع شروع، پایگاه‌داده‌های GeoIP را از `lanterngeo.lantern.io` دانلود می‌کند که سروری متعلق به Lantern است. روی شبکه‌ای که زیر نظر است، همین درخواست می‌تواند نشان بدهد که نرم‌افزار Lantern اجرا می‌کنید. این دانلود برای وصل شدن لازم نیست؛ اگر `--geo-city-url ""` را به دستور `run` اضافه کنید، انجام نمی‌شود.
+    - وصل نمی‌شود؟ بخش [Lantern وصل نمی‌شود](TROUBLESHOOTING.md#lantern-not-connecting) را ببینید.
 
     ---
 

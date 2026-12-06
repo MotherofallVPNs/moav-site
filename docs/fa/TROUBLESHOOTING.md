@@ -485,6 +485,53 @@ docker compose logs xray   # پروفایل xhttp سرویس xray را اجرا 
    - پروتکل XHTTP کلاینت سازگار با Xray می‌خواهد: V2rayNG، Hiddify، Streisand، V2Box، V2rayN، V2rayU، NekoBox
    - مطمئن شوید اپلیکیشن کلاینت به نسخه‌ای به‌روز شده که از XHTTP پشتیبانی می‌کند
 
+### Lantern وصل نمی‌شود { #lantern-not-connecting }
+
+Lantern در کانتینر جداگانهٔ **`lantern`** اجرا می‌شود (همان lantern-box رسمی) و پنج پروتکل را روی پنج پورت ارائه می‌دهد: Shadowsocks-2022 روی 8446/tcp+udp، Samizdat روی 8447/tcp، Reflex روی 8448/tcp، Hysteria2 روی 8449/udp و ALGeneva روی 8450/tcp. این سرویس آزمایشی است و به‌طور پیش‌فرض خاموش؛ مطمئن شوید `ENABLE_LANTERN=true` در `.env` تنظیم شده و پروفایل `lantern` بالا آمده است (`moav start lantern`).
+
+**ببینید کانتینر در حال اجراست یا نه:**
+```bash
+docker compose --profile lantern ps
+moav logs lantern
+```
+
+**مشکلات رایج:**
+
+1. **سرویس فعال نیست:**
+   - Lantern به‌طور پیش‌فرض خاموش است. مطمئن شوید `ENABLE_LANTERN=true` در `.env` هست و بعد `moav start lantern` را اجرا کنید
+   - اگر `LANTERN_PROTOCOLS` مقدار داشته باشد، فقط پروتکل‌هایی که در آن آمده ارائه می‌شوند (`shadowsocks samizdat reflex hysteria2 algeneva`)؛ ببینید غلط تایپی نداشته باشد. برای هر پنج پروتکل خالی‌اش بگذارید
+   - بسته‌ای که قبل از روشن کردن Lantern ساخته شده `lantern.json` ندارد: `moav regenerate-users` را اجرا کنید و بسته‌های تازه را به کاربران بدهید
+
+2. **پورت‌ها باز نیستند:**
+   ```bash
+   ufw allow 8446       # Shadowsocks-2022 (TCP+UDP)
+   ufw allow 8447/tcp   # Samizdat
+   ufw allow 8448/tcp   # Reflex
+   ufw allow 8449/udp   # Hysteria2 (کلاینت‌های Hysteria2X)
+   ufw allow 8450/tcp   # ALGeneva
+   ```
+   در فایروال ارائه‌دهندهٔ VPS هم بازشان کنید. یک پورت TCP را از دستگاه دیگری امتحان کنید: `nc -vz YOUR_SERVER_IP 8447`. کلاینت فقط به یکی از این پنج مسیر نیاز دارد، پس بسته بودن یک پورت اتصال را از کار نمی‌اندازد.
+
+3. **کلاینت اشتباه (رایج‌ترین حالت):**
+   - فایل `lantern.json` فقط در کلاینت **lantern-box** باز می‌شود که برای **لینوکس و macOS** منتشر شده است. sing-box، Hiddify و v2rayNG آن را قبول نمی‌کنند و اپ iOS، اندروید یا ویندوز، کد QR و لینک اتصال هم وجود ندارد
+   - مراحل راه‌اندازی: [راهنمای راه‌اندازی کلاینت ← نکته‌های ویژهٔ هر پروتکل](CLIENTS.md#protocol-specific-notes)
+
+4. **خطا در کانفیگ کلاینت:**
+   ```bash
+   lantern-box check --config lantern.json
+   # اگر کانفیگ معتبر باشد، بدون خطا تمام می‌شود
+   ```
+   - اگر خطا داد، lantern-box را به آخرین نسخه به‌روز کنید و `lantern.json` را دوباره از بسته بردارید؛ دستی ویرایشش نکنید
+   - بعد از تغییر `LANTERN_PROTOCOLS`، یکی از پورت‌های `PORT_LANTERN*` یا `LANTERN_MASQUERADE_HOST`، ممکن است کانفیگ‌های قبلی کلاینت دیگر با سرور نخوانند: `moav regenerate-users` را اجرا کنید و بسته‌های تازه را به کاربران بدهید
+
+5. **وصل است، ولی اپ‌ها از آن استفاده نمی‌کنند:**
+   - lantern-box یک پروکسی محلی است، نه VPN برای کل سیستم. اپ را روی پروکسی SOCKS5/HTTP در `127.0.0.1:1080` تنظیم کنید
+   - امتحانش کنید: `curl -x socks5h://127.0.0.1:1080 https://ifconfig.me` باید IP سرور را نشان بدهد
+   - اگر lantern-box با خطای «address already in use» بالا نیامد، برنامهٔ دیگری پورت 1080 را گرفته است. آن را ببندید و lantern-box را دوباره اجرا کنید
+
+6. **همه هم‌زمان قطع شدند:**
+   - افزودن یا لغو یک کاربر کانتینر `lantern` را ری‌استارت می‌کند، چون lantern-box بدون ری‌استارت کانفیگ تازه را نمی‌خواند. اتصال‌های باز چند لحظه قطع می‌شوند و کلاینت‌ها دوباره وصل می‌شوند. اگر این قطعی آزاردهنده است، تغییر کاربران را یکجا انجام دهید
+
 ### CDN VLESS+WS کار نمی‌کند { #cdn-vlessws-not-working }
 
 > تشخیص کدهای پاسخ `521` / `525` / `1016` در [DNS ← عیب‌یابی](DNS.md#troubleshooting) آمده است و تنظیمات Cloudflare که آنجا به آن‌ها اشاره می‌شود در [DNS ← حالت CDN](DNS.md#cdn-mode).
