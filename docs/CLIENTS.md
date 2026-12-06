@@ -728,7 +728,7 @@ Most protocols just work once the subscription is imported. These have quirks wo
 
     - Treat `lantern.json` like a password. It holds your personal credentials for all five protocols.
     - When the operator adds or removes a user, the server's Lantern service restarts and open connections drop for a moment. Leave lantern-box running; new connections go through again once the server is back.
-    - On start, lantern-box downloads GeoIP databases from `lanterngeo.lantern.io`, a host run by Lantern. On a monitored network that request can show that you run Lantern software. The download is not needed to connect; adding `--geo-city-url ""` to the `run` command turns it off.
+    - On start, lantern-box downloads two GeoIP databases (country and ISP) from `lanterngeo.lantern.io`, a host run by Lantern. On a monitored network that request can show that you run Lantern software. The download is not needed to connect; adding both `--geo-city-url ""` and `--geo-isp-url ""` to the `run` command turns it off (either flag alone still contacts the host for the other database).
     - Not connecting? See [Lantern not connecting](TROUBLESHOOTING.md#lantern-not-connecting).
 
     ---
