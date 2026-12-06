@@ -15,7 +15,7 @@ Complete guide to deploy MoaV on a VPS or home server.
 **Domain (Optional but Recommended):**
 
 - Required for: Trojan, AnyTLS, Hysteria2, TrustTunnel, CDN mode, DNS tunnels (dnstt, MasterDNS, XDNS)
-- Not required for: Reality, XHTTP, Shadowsocks-2022, Snell, WireGuard, AmneziaWG, Telegram MTProxy, Admin dashboard, Conduit, Snowflake
+- Not required for: Reality, XHTTP, Shadowsocks-2022, Snell, WireGuard, AmneziaWG, Telegram MTProxy, Lantern, Admin dashboard, Conduit, Snowflake
 - Per-protocol checklist: [Do I need a domain?](DNS.md#do-i-need-a-domain)
 - See [Domainless Mode](#domainless-mode) if you don't have a domain
 
@@ -40,6 +40,11 @@ Complete guide to deploy MoaV on a VPS or home server.
 | 2096/tcp | TCP | XHTTP (VLESS+XHTTP+Reality) | No |
 | 53/udp | UDP | DNS tunnels — dnstt, MasterDNS, XDNS (all share port 53 via dns-router) | Yes |
 | 8444/tcp | TCP | GooseRelay (when `ENABLE_GOOSERELAY=true`) | No |
+| 8446/tcp+udp | TCP+UDP | Lantern: Shadowsocks-2022 (when `ENABLE_LANTERN=true`) | No |
+| 8447/tcp | TCP | Lantern: Samizdat (when `ENABLE_LANTERN=true`) | No |
+| 8448/tcp | TCP | Lantern: Reflex (when `ENABLE_LANTERN=true`) | No |
+| 8449/udp | UDP | Lantern: Hysteria2, for Hysteria2X clients (when `ENABLE_LANTERN=true`) | No |
+| 8450/tcp | TCP | Lantern: ALGeneva (when `ENABLE_LANTERN=true`) | No |
 | 80/tcp | TCP | Let's Encrypt | Yes (during setup) |
 
 ---
@@ -204,6 +209,7 @@ ENABLE_MASTERDNS=true
 ENABLE_XDNS=true
 ENABLE_TRUSTTUNNEL=true
 ENABLE_GOOSERELAY=false
+ENABLE_LANTERN=false           # experimental, opt-in: needs a lantern-box client (Linux/macOS)
 ENABLE_CONDUIT=true
 ENABLE_ADMIN_UI=true
 ```
@@ -264,7 +270,7 @@ moav start proxy admin wireguard # Add WireGuard
 moav start all                   # Everything
 ```
 
-See [CLI Reference → Profiles](CLI.md#profiles) for the full profile/service/`ENABLE_*` matrix. Common profiles: `proxy`, `xhttp`, `wireguard`, `amneziawg`, `dnstunnel`, `trusttunnel`, `telegram`, `admin`, `conduit`, `snowflake`, `gooserelay`, `monitoring`. From 1.8.2, `moav start` filters profiles whose `ENABLE_*` is `false` in `.env` — disabled services never start by accident.
+See [CLI Reference → Profiles](CLI.md#profiles) for the full profile/service/`ENABLE_*` matrix. Common profiles: `proxy`, `xhttp`, `wireguard`, `amneziawg`, `dnstunnel`, `trusttunnel`, `telegram`, `admin`, `conduit`, `snowflake`, `gooserelay`, `lantern`, `monitoring`. From 1.8.2, `moav start` filters profiles whose `ENABLE_*` is `false` in `.env` — disabled services never start by accident.
 
 **Open Firewall Ports:**
 ```bash
@@ -292,6 +298,13 @@ ufw allow 51821/udp   # Obfuscated WireGuard
 
 # XHTTP
 ufw allow 2096/tcp   # VLESS+XHTTP+Reality
+
+# Lantern (only if ENABLE_LANTERN=true)
+ufw allow 8446       # Shadowsocks-2022 (TCP+UDP)
+ufw allow 8447/tcp   # Samizdat
+ufw allow 8448/tcp   # Reflex
+ufw allow 8449/udp   # Hysteria2 (Hysteria2X clients)
+ufw allow 8450/tcp   # ALGeneva
 
 # DNS tunnel
 ufw allow 53/udp
@@ -339,6 +352,7 @@ ls outputs/bundles/
 - `amneziawg.conf` - AmneziaWG config (if enabled)
 - `trusttunnel.txt` - TrustTunnel credentials (if enabled)
 - `xhttp.txt` - XHTTP share link (if enabled)
+- `lantern.json` - Lantern config for the lantern-box client, Linux and macOS only; no QR code or share link (only if `ENABLE_LANTERN=true`)
 - `dnstt-instructions.txt` - DNS tunnel instructions
 
 **Download Options:**
