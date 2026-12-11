@@ -66,8 +66,8 @@ The app drives the `moav` CLI on your server over SSH. Nothing new runs on the s
 <figcaption>moav doctor, on a phone</figcaption>
 </figure>
 <figure markdown="span">
-![The app menu: SSH keys, Disguise mode, Documentation, Support us, About, Emergency wipe](../../assets/deploy/02-menu.png){ loading=lazy }
-<figcaption>Keys, disguise, wipe</figcaption>
+![The app menu: SSH keys, Documentation, Support us, About, Emergency wipe (Disguise mode is Android only)](../../assets/deploy/02-menu.png){ loading=lazy }
+<figcaption>Keys, docs, wipe</figcaption>
 </figure>
 </div>
 
@@ -78,7 +78,7 @@ Some of the people this app is for are people for whom a phone search is a real 
 - **No accounts, no ads, no tracking.** There is no backend. The app talks to your server over SSH and to nothing else. No analytics, no telemetry. The [privacy policy](https://moav.sh/docs/deploy/privacy/) is short because there is nothing to disclose.
 - **Keys stay on the device.** SSH keys, hosts and passwords live in the Keychain on iOS and the Keystore on Android. They leave the phone only inside the SSH session you start.
 - **Biometric app lock.** Face, fingerprint or passcode before the app opens.
-- **Disguise mode, optional.** The app presents itself as a plain notes app until a secret gesture and passcode reveal it. An emergency wipe clears every stored server and key in one action.
+- **Disguise mode, optional, Android only.** On Android the app can present itself as a plain notes app until a secret gesture and passcode reveal it. It is not part of the iOS app. An emergency wipe clears every stored server and key in one action, on both platforms.
 
 ## Get it
 
