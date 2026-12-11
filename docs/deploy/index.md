@@ -63,9 +63,9 @@ Open a user. **Download connection bundle** pulls the user's bundle from the ser
 
 - **No accounts, no backend, no tracking.** The app talks only to your server, over SSH. There is no analytics and no telemetry. See the [privacy policy](privacy.md).
 - **Keys stay on the device.** SSH keys, hosts and passwords live in the platform secure store (Keychain on iOS, Keystore on Android) and never leave the phone except inside the SSH session you start.
-- **Built for at-risk users.** Biometric app lock, an **Emergency wipe** that clears every stored server and key, and a **Disguise mode** that presents the app as a plain notes app until a secret gesture and passcode reveal it.
+- **Built for at-risk users.** Biometric app lock and an **Emergency wipe** that clears every stored server and key. On **Android only**, an optional **Disguise mode** presents the app as a plain notes app until a secret gesture and passcode reveal it; it is not part of the iOS app.
 
-![The app menu: SSH keys, Disguise mode, Documentation, Support us, About, Emergency wipe](../assets/deploy/02-menu.png){ loading=lazy }
+![The app menu: SSH keys, Documentation, Support us, About, Emergency wipe (Disguise mode is Android only)](../assets/deploy/02-menu.png){ loading=lazy }
 
 ## More
 
