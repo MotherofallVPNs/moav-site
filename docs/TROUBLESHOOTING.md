@@ -485,6 +485,53 @@ docker compose logs xray   # the xhttp profile runs the xray service
    - XHTTP requires Xray-compatible clients: V2rayNG, Hiddify, Streisand, V2Box, V2rayN, V2rayU, NekoBox
    - Ensure your client app is updated to a version that supports XHTTP transport
 
+### Lantern not connecting
+
+Lantern runs in its own **`lantern`** container (upstream lantern-box) and serves five protocols on five ports: Shadowsocks-2022 on 8446/tcp+udp, Samizdat on 8447/tcp, Reflex on 8448/tcp, Hysteria2 on 8449/udp and ALGeneva on 8450/tcp. It is experimental and opt-in, so make sure `ENABLE_LANTERN=true` is set in `.env` and the `lantern` profile is started (`moav start lantern`).
+
+**Check the container is running:**
+```bash
+docker compose --profile lantern ps
+moav logs lantern
+```
+
+**Common issues:**
+
+1. **Service not enabled:**
+   - Lantern is off by default. Confirm `ENABLE_LANTERN=true` in `.env`, then `moav start lantern`
+   - If `LANTERN_PROTOCOLS` is set, only the protocols it names are served (`shadowsocks samizdat reflex hysteria2 algeneva`), so check it for typos. Leave it empty for all five
+   - A bundle made before Lantern was turned on has no `lantern.json`: run `moav regenerate-users` and hand out the new bundles
+
+2. **Ports not open:**
+   ```bash
+   ufw allow 8446       # Shadowsocks-2022 (TCP+UDP)
+   ufw allow 8447/tcp   # Samizdat
+   ufw allow 8448/tcp   # Reflex
+   ufw allow 8449/udp   # Hysteria2 (Hysteria2X clients)
+   ufw allow 8450/tcp   # ALGeneva
+   ```
+   Open them in your VPS provider's firewall too. Verify a TCP port from another machine: `nc -vz YOUR_SERVER_IP 8447`. The client only needs one of the five to get through, so a single blocked port does not break the connection.
+
+3. **Wrong client (most common):**
+   - `lantern.json` only loads in the **lantern-box** client, which is published for **Linux and macOS**. sing-box, Hiddify and v2rayNG reject it, and there is no iOS, Android or Windows app, no QR code and no share link
+   - Setup steps: [Client Setup → Protocol-specific notes](CLIENTS.md#protocol-specific-notes)
+
+4. **Client config error:**
+   ```bash
+   lantern-box check --config lantern.json
+   # Exits without an error when the config is valid
+   ```
+   - If the check fails, update lantern-box to the latest release and re-download `lantern.json` from the bundle rather than editing it by hand
+   - After changing `LANTERN_PROTOCOLS`, a `PORT_LANTERN*` port or `LANTERN_MASQUERADE_HOST`, old client configs may no longer match the server: run `moav regenerate-users` and hand out the new bundles
+
+5. **Connected, but apps are not using it:**
+   - lantern-box is a local proxy, not a system-wide VPN. Point the app at the SOCKS5/HTTP proxy on `127.0.0.1:1080`
+   - Test it: `curl -x socks5h://127.0.0.1:1080 https://ifconfig.me` should print the server's IP
+   - If lantern-box fails to start with an "address already in use" error, another program holds port 1080. Stop it and start lantern-box again
+
+6. **Everyone dropped at the same moment:**
+   - Adding or revoking a user restarts the `lantern` container, because lantern-box has no live reload. Open connections drop briefly and clients reconnect. Batch user changes if this is disruptive
+
 ### CDN VLESS+WS not working
 
 > The `521` / `525` / `1016` response-code diagnosis lives in [DNS → Troubleshooting](DNS.md#troubleshooting); the Cloudflare settings it refers to are in [DNS → CDN mode](DNS.md#cdn-mode).

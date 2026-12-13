@@ -22,6 +22,7 @@ MoaV بیش از ۱۸ پروتکل عبور از فیلترینگ و مسیر ج
 | [dnstt](#dnstt) | 53/udp | متوسط | پایین | بله |
 | [MasterDNS](#masterdns) | 53/udp | متوسط | متوسط | بله |
 | [GooseRelay](#gooserelay) | 8444/tcp | خیلی بالا | پایین تا متوسط | خیر |
+| [Lantern](#lantern) | 8446-8450 (tcp+udp) | متوسط | بالا | خیر |
 | [Psiphon Conduit](#psiphon-conduit) | dynamic | بالا | متوسط | خیر |
 | [XHTTP (VLESS+XHTTP+Reality)](#xhttp-vlessxhttpreality) | 2096/tcp | خیلی بالا | بالا | خیر |
 | [XDNS (VLESS+mKCP+DNS)](#xdns-vlessmkcpdns) | 53/udp | متوسط | پایین | بله |
@@ -199,6 +200,25 @@ WireGuard مبهم‌شده (Obfuscated WireGuard) که برای مقابله ب
 - **رمزنگاری:** AES-256-GCM، با `tunnel_key` مشترک 64-hex (در فایل `gooserelay-instructions.txt` هر کاربر)
 - **نیازمندی:** به دامنه نیاز ندارد. `PORT_GOOSE` باید از شبکه Google قابل دسترسی باشد. کاربر باید `RELAY_URLS = ['http://SERVER_IP:PORT_GOOSE/tunnel']` را در Apps Script خود تنظیم کند.
 - **نکته:** به‌صورت اختیاری فعال می‌شود. برای فعال‌کردن آن، `ENABLE_GOOSERELAY=true` را در <span dir="ltr"> `.env` </span> قرار دهید. ترافیک خروجی از طریق sing-box مسیریابی می‌شود. اپلیکیشن‌های Real-time مانند Telegram/X سهمیه Apps Script را سریع مصرف می‌کنند؛ برای افزایش ظرفیت، Deploymentهای بیشتری را تحت حساب‌های مختلف Google ایجاد کنید.
+
+### Lantern
+
+**آزمایشی و به‌صورت پیش‌فرض خاموش.** MoaV باینری رسمی [lantern-box](https://github.com/getlantern/lantern-box) را (یعنی sing-box به‌همراه پروتکل‌های ضدفیلتر Lantern) مستقیم با کانفیگی که خودش می‌سازد اجرا می‌کند؛ درست همان‌طور که sing-box را اجرا می‌کند. این سرویس پنج پروتکل را روی پنج پورت ارائه می‌دهد و هر کاربر روی هر پنج پروتکل اطلاعات ورود مخصوص خودش را دارد. در بستهٔ هر کاربر یک فایل به نام `lantern.json` قرار می‌گیرد که هر پنج پروتکل را با هم امتحان می‌کند و اگر یکی مسدود شود، خودش سراغ بعدی می‌رود. Lantern در MoaV فقط یک مسیر اتصال روی سرور خود شماست: مدیر مرکزی و API مدیریتی ندارد و هیچ چیزی به شبکهٔ خود Lantern گزارش نمی‌شود.
+
+| پروتکل | پورت | تنظیم |
+|----------|------|---------|
+| Shadowsocks-2022 | 8446/tcp+udp | `PORT_LANTERN` |
+| Samizdat | 8447/tcp | `PORT_LANTERN_SAMIZDAT` |
+| Reflex | 8448/tcp | `PORT_LANTERN_REFLEX` |
+| Hysteria2 (برای کلاینت‌های Hysteria2X) | 8449/udp | `PORT_LANTERN_HYSTERIA2` |
+| ALGeneva | 8450/tcp | `PORT_LANTERN_ALGENEVA` |
+
+- **پورت:** 8446 تا 8450، برای هر پروتکل یک پورت (جدول بالا)
+- **موتور:** [lantern-box](https://github.com/getlantern/lantern-box)؛ همان باینری انتشار رسمی، بدون تغییر و در کانتینر جداگانه
+- **کلاینت‌ها:** فقط کلاینت **lantern-box** که سازنده‌اش آن را فقط برای **لینوکس و macOS** منتشر می‌کند. اپ iOS، اندروید یا ویندوز ندارد، کد QR و لینک اتصال هم ندارد و **sing-box، Hiddify و v2rayNG نمی‌توانند `lantern.json` را باز کنند**. مراحل اتصال: [راهنمای راه‌اندازی کلاینت ← نکته‌های ویژهٔ هر پروتکل](CLIENTS.md#protocol-specific-notes).
+- **تنظیمات MoaV:** `ENABLE_LANTERN=false` (فعال‌سازی دستی) · `LANTERN_PROTOCOLS=` (زیرمجموعه‌ای از `shadowsocks samizdat reflex hysteria2 algeneva` که با فاصله از هم جدا می‌شوند؛ اگر خالی باشد هر پنج پروتکل ارائه می‌شود) · کلیدهای `PORT_LANTERN*` در جدول بالا. کلیدها و اطلاعات ورود هر کاربر به‌صورت خودکار ساخته می‌شوند.
+- **نیازمندی:** به دامنه نیاز ندارد. پورت پروتکل‌هایی را که ارائه می‌دهید باز کنید.
+- **نکته:** به‌صورت اختیاری فعال می‌شود. `ENABLE_LANTERN=true` را در <span dir="ltr"> `.env` </span> قرار دهید و پروفایل `lantern` را اجرا کنید. افزودن یا لغو یک کاربر کانتینر `lantern` را ری‌استارت می‌کند، چون lantern-box بارگذاری مجدد بدون توقف ندارد؛ در نتیجه کلاینت‌های متصل Lantern قطع و دوباره وصل می‌شوند. ALGeneva یک پروکسی HTTP ساده با هدرهای دست‌کاری‌شده است و به کاوش فعال (Active Probing) مثل یک پروکسی جواب می‌دهد؛ جایی که کاوش فعال نگران‌کننده است آن را از `LANTERN_PROTOCOLS` کنار بگذارید. با پروفایل `monitoring`، [داشبورد Lantern](MONITORING.md#pre-built-dashboards) ترافیک و اتصال‌ها را به تفکیک پروتکل نشان می‌دهد.
 
 ### XHTTP (VLESS+XHTTP+Reality)
 

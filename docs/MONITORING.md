@@ -27,6 +27,7 @@ The monitoring profile provides:
 - **WireGuard Exporter** - VPN peer and traffic metrics, GeoIP country labels
 - **AmneziaWG Exporter** - Per-peer traffic metrics, GeoIP country labels
 - **Telemt Exporter** - MTProxy pool health, DC availability, upstream quality
+- **Lantern Exporter** - Per-protocol traffic, connections and connected clients for Lantern, read from lantern-box's Clash API
 - **Snowflake Exporter** - Tor donation metrics (people served, bandwidth donated)
 - **GeoIP Database** - [DB-IP Lite](https://db-ip.com/db/lite.php) country database for offline IP-to-country lookups
 
@@ -50,7 +51,7 @@ On a phone, [MoaV Deploy](deploy/index.md) shows the same dashboards inside the 
 
 ## Pre-built dashboards
 
-Ten dashboards are provisioned automatically — nothing to import or build. Grafana groups them under the **MoaV** folder.
+Eleven dashboards are provisioned automatically — nothing to import or build. Grafana groups them under the **MoaV** folder.
 
 | Dashboard | What it shows |
 |---|---|
@@ -62,6 +63,7 @@ Ten dashboards are provisioned automatically — nothing to import or build. Gra
 | **Xray (XHTTP)** | XHTTP / XDNS connections and throughput |
 | **Telegram MTProxy** | telemt connections, pool health, config-change activity |
 | **DNS Tunnels & GooseRelay** | Traffic across dnstt, Slipstream, MasterDNS, XDNS and GooseRelay. dnstt has no protocol-level metrics API, so its panels show container and network telemetry only |
+| **Lantern** | Traffic, connections and connected clients split across the five Lantern protocols (Shadowsocks-2022, Samizdat, Reflex, Hysteria2, ALGeneva). `lantern-exporter` reads them from lantern-box's Clash API, which listens on the Docker network only and is never published. No per-user chart: lantern-box does not report which user a connection belongs to, so use the admin dashboard to see which users have Lantern |
 | **Conduit** | Bandwidth donated to Psiphon users, lifetime totals |
 | **Snowflake** | Bandwidth donated to Tor users, client connections |
 
