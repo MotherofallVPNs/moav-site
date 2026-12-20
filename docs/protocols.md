@@ -22,6 +22,7 @@ MoaV deploys 18+ circumvention transports and fallback paths, plus optional Psip
 | [dnstt](#dnstt) | 53/udp | Medium | Low | Yes |
 | [MasterDNS](#masterdns) | 53/udp | Medium | Medium | Yes |
 | [GooseRelay](#gooserelay) | 8444/tcp | Very High | Low-Medium | No |
+| [Lantern](#lantern) | 8446–8450 | Medium | High | No |
 | [Psiphon Conduit](#psiphon-conduit) | dynamic | High | Medium | No |
 | [XHTTP (VLESS+XHTTP+Reality)](#xhttp-vlessxhttpreality) | 2096/tcp | Very High | High | No |
 | [XDNS (VLESS+mKCP+DNS)](#xdns-vlessmkcpdns) | 53/udp | Medium | Low | Yes |
@@ -97,7 +98,7 @@ Lightweight TCP proxy from the Surge ecosystem, with optional HTTP obfuscation. 
 
 Routes VLESS traffic through Cloudflare's CDN via WebSocket. When your server's IP is blocked, traffic goes through Cloudflare instead, which makes IP-based blocking substantially harder, because clients connect through CDN infrastructure.
 
-**Opt-in:** `ENABLE_CDN=false` by default, because the link only works once the subdomain is proxied and rewritten to the CDN port. Turn it on after [CDN mode](DNS.md#cdn-mode) is set up.
+**Automatic:** `ENABLE_CDN` is unset by default — the protocol turns on by itself once `CDN_SUBDOMAIN` is set and proxied through Cloudflare (see [CDN mode](DNS.md#cdn-mode)). Set it to `false` to force it off even with a subdomain configured, or `true` to require it.
 
 - **Port:** 443 (Cloudflare) → 2082 (origin)
 - **Engine:** [sing-box](https://github.com/SagerNet/sing-box)
@@ -237,6 +238,16 @@ SOCKS5 tunnelled through a **Google Apps Script** web app that the user deploys 
 - **Encryption:** AES-256-GCM, shared 64-hex `tunnel_key` (in each user's `gooserelay-instructions.txt`)
 - **Requires:** No domain. `PORT_GOOSE` must be reachable from Google's network. The user sets `RELAY_URLS = ['http://SERVER_IP:PORT_GOOSE/tunnel']` in their Apps Script.
 - **Note:** Opt-in — set `ENABLE_GOOSERELAY=true` in `.env`. Egress is routed through sing-box. Real-time apps (Telegram/X) drain the Apps Script quota fast; add more deployments under different Google accounts for capacity.
+
+### Lantern
+
+**Experimental (opt-in, MoaV 2.6+).** Runs upstream [lantern-box](https://github.com/getlantern/lantern-box) to serve Lantern's censorship-resistant transports — Shadowsocks-2022, Samizdat, Reflex and Hysteria2 — behind one per-user config. The client races all of them through an auto-selector (urltest), keeps the fastest that works, and re-tests periodically. Fully self-hosted: clients connect **only to your server** — there is no fallback to Lantern's hosted network, traffic never touches Lantern infrastructure, and the GeoIP phone-home is disabled.
+
+- **Ports:** 8446/tcp+udp (Shadowsocks-2022) · 8447/tcp (Samizdat) · 8448/tcp (Reflex) · 8449/udp (Hysteria2) · 8450/tcp (ALGeneva, opt-in)
+- **Engine:** [lantern-box](https://github.com/getlantern/lantern-box)
+- **Clients:** lantern-box CLI on desktop (Linux/macOS), exposing a local SOCKS5 proxy; a dockerized moav-client sidecar is in progress (off by default)
+- **MoaV settings:** `ENABLE_LANTERN=false` (opt-in) · `PORT_LANTERN=8446` … `PORT_LANTERN_ALGENEVA=8450` · `LANTERN_PROTOCOLS` (empty = `shadowsocks samizdat reflex hysteria2`). `moav bundle` writes a per-user `lantern.json`.
+- **Note:** ALGeneva is **not** in the default set — it is a plain-HTTP proxy, so credentials and destination hosts cross the network in clear text, and it answers active probes as a proxy. Opt in only by naming it in `LANTERN_PROTOCOLS`.
 
 ### XHTTP (VLESS+XHTTP+Reality)
 
@@ -388,7 +399,7 @@ Feed the survivors to the client: `XDNS_RESOLVERS` accepts a comma-separated lis
 
 ### dnstt
 
-Encodes a TCP stream inside DNS queries using KCP + Noise. Extremely hard to block without breaking DNS itself; the slowest of the four and the most portable.
+Encodes a TCP stream inside DNS queries using KCP + Noise. Extremely hard to block without breaking DNS itself; the slowest of the three and the most portable.
 
 - **Port:** 53/udp *(subdomain `t`)* · **Engine:** [dnstt](https://www.bamsoftware.com/software/dnstt/)
 - **Clients:** standalone dnstt client on 25+ platforms
@@ -414,7 +425,7 @@ The same idea over **QUIC**, which buys real throughput — typically 1.5–5× 
 
 ### MasterDNS
 
-The most loss-resilient of the four: low-overhead ARQ, packet duplication and resolver load-balancing, which is what keeps it usable on throttled links. This is the MasterDNS component bundled in **MahsaNG v16**, so that app connects with no extra client.
+The most loss-resilient of the three: low-overhead ARQ, packet duplication and resolver load-balancing, which is what keeps it usable on throttled links. This is the MasterDNS component bundled in **MahsaNG v16**, so that app connects with no extra client.
 
 - **Port:** 53/udp *(subdomain `MASTERDNS_SUBDOMAIN`, default `m`)* · **Engine:** [MasterDnsVPN](https://github.com/masterking32/MasterDnsVPN) (Go)
 - **Clients:** MahsaNG v16+, or the standalone client (Linux/Windows/macOS/Termux)
@@ -425,7 +436,7 @@ The most loss-resilient of the four: low-overhead ARQ, packet duplication and re
 
 **Experimental.** Xray-core's mKCP transport with FinalMask, and the only DNS tunnel here with **per-user authentication** — at the cost of needing a FinalMask-aware client.
 
-- **Port:** 53/udp *(subdomain `x`)* · **Engine:** [Xray-core](https://github.com/XTLS/Xray-core) *(built from main for FinalMask)*
+- **Port:** 53/udp *(subdomain `x`)* · **Engine:** [Xray-core](https://github.com/XTLS/Xray-core) *(pinned release with FinalMask support)*
 - **Clients:** Happ (beta), Xray CLI. **Not** standard v2rayNG yet.
 - **Best for:** Telegram and light chat apps — not fast enough for browsing
 
