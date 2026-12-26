@@ -36,12 +36,13 @@ Each protocol lists its **MoaV settings** — the `.env` keys that turn it on/of
 
 ### Reality (VLESS)
 
-**Primary protocol.** VLESS with Reality makes your proxy traffic resemble a real TLS connection to a legitimate website (e.g., `dl.google.com`). The server presents a genuine TLS certificate from the target site, passing even active probing.
+**Primary protocol.** VLESS with Reality makes your proxy traffic resemble a real TLS connection to a legitimate website. The server presents a genuine TLS certificate from the target site, passing even active probing.
 
 - **Port:** 443/tcp
 - **Engine:** [sing-box](https://github.com/SagerNet/sing-box)
 - **Clients:** Streisand, Hiddify, v2rayNG, v2rayN, NekoBox
-- **MoaV settings:** `ENABLE_REALITY=true` · `PORT_HTTPS=443` · `REALITY_TARGET=dl.google.com:443` (the real site the TLS handshake mimics — pick a large, always-up HTTPS host). Reality keypair + short IDs are auto-generated.
+- **MoaV settings:** `ENABLE_REALITY=true` · `PORT_HTTPS=443` · `REALITY_TARGET=` (empty by default — bootstrap picks a target for this install from a vetted pool; set `host:port` to pin one). Reality keypair + short IDs are auto-generated. How to choose and verify a target: [Setup → Choosing a Reality Target](SETUP.md#choosing-a-reality-target-sni).
+- **Client fingerprint:** the generated share links use `fp=chrome` — the uTLS fingerprint most real browsers present, and the one that guarantees Reality's X25519MLKEM768 post-quantum handshake.
 
 ### Trojan
 
@@ -72,6 +73,7 @@ QUIC-based protocol optimized for high throughput on lossy networks. Includes bu
 - **MoaV settings:** `ENABLE_HYSTERIA2=true` · `PORT_HTTPS=443` (UDP) · `HYSTERIA2_OBFS_TYPE=salamander`. The obfs password is auto-generated. Requires a domain (TLS).
 - **Obfuscation (salamander vs gecko):** the QUIC packets are wrapped so DPI can't fingerprint them. `salamander` (default) is universal — every Hysteria2 client supports it. sing-box 1.14 adds **`gecko`**, which additionally fragments the QUIC handshake into random-sized padded chunks and resists Iran/CN/RU DPI better. Set `HYSTERIA2_OBFS_TYPE=gecko` to use it — but gecko needs a client whose core is **sing-box ≥ 1.14 or Hysteria ≥ 2.9.2** (older apps can't connect), so re-issue bundles with `moav regenerate-users` and confirm your users' apps before switching.
 - **Note:** Requires UDP. Blocked in some censored networks that drop all non-DNS UDP.
+- **Port hopping (opt-in):** some networks throttle a Hysteria2/QUIC flow once they've seen its UDP 5-tuple. Set `HYSTERIA2_PORT_HOPPING=true` with a `HYSTERIA2_PORT_HOP_RANGE` (e.g. `20000-20050`), run `moav hysteria-hop apply` once, then `moav regenerate-users`. Newly generated links carry `&mport=RANGE` so standard clients (official, v2rayNG, NekoBox, Hiddify) rotate the destination port; a host DNAT redirects the range to the one port Hysteria2 listens on. Off by default, and already-distributed links keep working. Full steps: [CLI → `moav hysteria-hop`](CLI.md#moav-hysteria-hop-statusapplyrevert).
 - **Congestion control:** `up_mbps`/`down_mbps` are left unset and `ignore_client_bandwidth: true` is set, keeping both ends on BBR and stopping a client-advertised bandwidth from switching the link to Brutal (which can saturate a low-RAM VPS). This BBR is Hysteria2's own QUIC-layer controller inside sing-box — unrelated to the kernel `tcp_bbr` module, so it has no host dependency.
 
 ### Shadowsocks-2022
@@ -182,7 +184,7 @@ Telegram-specific proxy with Fake-TLS V2. Emulates real TLS connections, includi
 - **Port:** 993/tcp (IMAPS port for stealth)
 - **Engine:** [telemt](https://github.com/telemt/telemt)
 - **Clients:** Telegram app (built-in proxy settings)
-- **MoaV settings:** `ENABLE_TELEMT=true` · `PORT_TELEMT=993` · `TELEMT_TLS_DOMAIN=dl.google.com` (Fake-TLS SNI) · `TELEMT_MAX_TCP_CONNS=100` · `TELEMT_MAX_UNIQUE_IPS=10`.
+- **MoaV settings:** `ENABLE_TELEMT=true` · `PORT_TELEMT=993` · `TELEMT_TLS_DOMAIN=` (Fake-TLS SNI; empty by default — follows this install's Reality target host so the box impersonates one coherent site, or set a host to pin one) · `TELEMT_MAX_TCP_CONNS=100` · `TELEMT_MAX_UNIQUE_IPS=10`.
 
 ??? note "Anti-DPI Tuning Settings"
 
