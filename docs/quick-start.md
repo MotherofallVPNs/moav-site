@@ -40,7 +40,7 @@ When it finishes it prints your dashboard URLs and the DNS records to add.
 Two ways. Use whichever you prefer — they do the same thing.
 
 === "Web dashboard"
-    Open **`https://your-server:9443`** and log in — **any username**, with the admin password you chose.
+    Open your **admin URL** and log in — **any username**, with the admin password you chose. By default the install prints a per-install secret-path URL like **`https://your-server:2053/<secret-path>/admin/`**; reprint it any time with `moav status` or `moav mgmt-url`. (Other access modes are in [Setup → Management Access](SETUP.md#management-access-admin-dashboard-grafana).)
 
     ??? warning "Your browser will warn about the certificate"
         In domainless mode the dashboard uses a self-signed certificate, so you'll see a privacy warning the first time. That's expected — proceed past it. With a domain configured it uses your Let's Encrypt certificate and there's no warning.
@@ -93,7 +93,7 @@ Running plain **`moav`** opens an interactive menu over all of it, so there's no
 
 ## 4. Watch it work (optional)
 
-If you enabled monitoring, **Grafana** is at **`https://your-server:9444`** — user `admin`, same password.
+If you enabled monitoring, **Grafana** is reached the same way as the admin dashboard — by default under your secret path, **`https://your-server:2053/<secret-path>/grafana/`** (from `moav mgmt-url`). User `admin`, same password.
 
 Ten dashboards ship preconfigured, so there's nothing to build:
 

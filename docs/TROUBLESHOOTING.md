@@ -908,28 +908,44 @@ moav cert install
 
 ### Admin dashboard not accessible
 
-**Check if container is running:**
+**First, get the right URL for your mode.** How you reach the dashboard depends on `MGMT_MODE` (see [Setup → Management Access](SETUP.md#management-access-admin-dashboard-grafana)). Print the current URL and mode:
+
 ```bash
-docker compose --profile admin ps
+moav status            # shows the admin + Grafana URLs when running
+moav mgmt-url          # the secret-path URLs (secret-path mode)
+moav doctor exposure   # which mode is active + whether it's on the public IP
+```
+
+In the default `secret-path` mode the reachable address is `https://your-server:2053/<secret-path>/admin/`, **not** `:9443` — the `9443` port is bound to loopback.
+
+**Check if containers are running:**
+```bash
+docker compose --profile admin ps          # admin + docker-proxy
 docker compose --profile admin logs admin
+# In secret-path mode, also the web front:
+docker compose logs moav-mgmt-front
 ```
 
-**Verify port is listening:**
+**Test locally on the server (any mode):**
 ```bash
-# Inside container
-docker exec moav-admin ss -tlnp
-
-# On host
-ss -tlnp | grep 9443
+curl -k https://127.0.0.1:9443/api/health
+# Should return: {"status":"ok"}
 ```
 
-**Test locally first:**
+**secret-path mode** — open the web-front port and test through it:
 ```bash
-curl -k https://localhost:9443/api/health
-# Should return: {"status":"ok","timestamp":"..."}
+ufw allow 2053/tcp                                  # MGMT_FRONT_PORT
+curl -k https://127.0.0.1:2053/<secret-path>/admin/api/health
+```
+If the secret path returns the decoy site instead of the dashboard, you have the wrong path — reprint it with `moav mgmt-url`, or rotate it with `moav mgmt-url rotate`.
+
+**loopback mode** — reach it over an SSH port-forward (it is not on the public IP):
+```bash
+ssh -L 9443:127.0.0.1:9443 root@YOUR_SERVER
+# then open https://127.0.0.1:9443/
 ```
 
-**Open firewall:**
+**public mode (legacy)** — the dashboard is published directly on `9443`; open the firewall:
 ```bash
 ufw allow 9443/tcp
 # or
@@ -943,12 +959,13 @@ In domainless mode, admin uses a self-signed certificate. This is expected:
 1. Click "Advanced" or "Show Details"
 2. Click "Proceed to site" or "Accept the Risk"
 
-**Access URLs:**
+**Access URLs by mode:**
 
-- With domain: `https://yourdomain.com:9443/`
-- Domain-less mode: `https://YOUR_SERVER_IP:9443/`
+- `secret-path` (default): `https://your-server:2053/<secret-path>/admin/` — from `moav status` / `moav mgmt-url`
+- `loopback`: `https://127.0.0.1:9443/` over an SSH tunnel
+- `public` (legacy): `https://yourdomain.com:9443/` (or `https://YOUR_SERVER_IP:9443/` domainless)
 
-**Admin runs on port 9443 by default** (not 8443). The internal container port is 8443, but it's mapped to 9443 externally.
+The admin container's internal port is 8443, mapped to 9443. By default 9443 is bound to loopback; it is on the public IP only in `public` mode.
 
 ### Delete config returns 404
 
