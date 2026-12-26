@@ -153,6 +153,8 @@ moav doctor services     # Enabled vs running services
 moav doctor config       # Config files and keys
 moav doctor ports        # Port availability
 moav doctor conflicts    # DNS-tunnel health (all 4 share port 53 via dns-router)
+moav doctor reality      # Reality target meets TLS 1.3 + h2 + X25519
+moav doctor exposure     # Management plane (admin/Grafana) is not on the public IP
 moav doctor env          # Compare .env with .env.example
 moav doctor updates      # Check for MoaV updates
 ```
@@ -168,6 +170,8 @@ moav doctor updates      # Check for MoaV updates
 - `config` — Check bootstrap has been run and config files exist for enabled protocols
 - `ports` — Verify required ports are listening; detect systemd-resolved on port 53
 - `conflicts` — Check DNS-tunnel health. All four tunnels (dnstt, Slipstream, MasterDNS, XDNS) share port 53 via `dns-router`, fanned out by subdomain (`t.`/`s.`/`m.`/`x.`), so they coexist — this verifies enabled-vs-running state and that `dns-router` isn't crash-looping. Toggle individual tunnels with `ENABLE_*` or `moav switch-dns`
+- `reality` — Verify each configured Reality target resolves and meets Reality's handshake criteria: **TLS 1.3 + HTTP/2 (h2) + X25519**. A target that fails is reported so you can switch to a vetted one. See [Setup → Choosing a Reality Target](SETUP.md#choosing-a-reality-target-sni)
+- `exposure` — Report the management access model (`MGMT_MODE`) and confirm no admin/Grafana surface answers on the public IP. In `secret-path`/`loopback` mode it confirms the dashboards are off the public IP; in `public` mode it warns and checks `ADMIN_IP_WHITELIST` is set
 - `env` — Compare `.env` with `.env.example` for missing variables; flag critical missing vars
 - `updates` — Check current version against latest GitHub release
 
@@ -312,6 +316,7 @@ Displays:
 - Health status
 - Port mappings
 - Uptime
+- The **admin dashboard and Grafana URLs** when they're running. In the default `secret-path` mode these are the saved secret-path URLs (treat them like a password); this is the easiest way to recover the admin URL. See [`moav mgmt-url`](#moav-mgmt-url).
 
 #### `moav logs`
 View service logs.
@@ -359,6 +364,31 @@ moav net revert     # remove it and reload
 
 Everything is written to one dedicated sysctl file, so `revert` is clean and leaves no
 trace in your other sysctl config. The installer offers to apply this during setup.
+
+#### `moav hysteria-hop [status|apply|revert]`
+
+Opt-in **Hysteria2 UDP port hopping**. Some networks throttle a Hysteria2/QUIC flow once they've seen its UDP 5-tuple; hopping has the client rotate the destination port across a range so no single 5-tuple is throttled for long. MoaV's Hysteria2 listens on one UDP port, so this installs a host-side nftables (or iptables fallback) DNAT that redirects the whole range to that port.
+
+```bash
+moav hysteria-hop            # status: config + whether the DNAT is installed (default)
+moav hysteria-hop status
+moav hysteria-hop apply      # install the DNAT for HYSTERIA2_PORT_HOP_RANGE (needs root)
+moav hysteria-hop revert     # remove the DNAT (needs root)
+```
+
+Enable it first in `.env`, then apply and re-issue bundles:
+
+```bash
+# .env
+HYSTERIA2_PORT_HOPPING=true
+HYSTERIA2_PORT_HOP_RANGE=20000-20050   # UDP LOW-HIGH, keep it modest (≤ ~1000 ports)
+```
+```bash
+moav hysteria-hop apply
+moav regenerate-users   # newly generated hy2 links carry &mport=RANGE
+```
+
+**Safe by default** (`HYSTERIA2_PORT_HOPPING=false`): already-distributed links have no `mport` and keep reaching the base port unchanged. Open the UDP range in any host firewall, and keep it from overlapping other service ports. Standard Hysteria2 clients (official, v2rayNG, NekoBox, Hiddify) honour the `mport` range.
 
 ### Certificates
 
@@ -596,6 +626,18 @@ Reset the admin dashboard password.
 moav admin password          # Prompts for new password (or generates random)
 ```
 
+#### `moav mgmt-url`
+Show — or regenerate — the secret-path management URL for the admin dashboard and Grafana. Only meaningful in the default `MGMT_MODE=secret-path`; in `loopback`/`public` mode it prints how to reach the dashboards for that mode instead.
+
+```bash
+moav mgmt-url            # show the current admin + Grafana URLs
+moav mgmt-url show       # same as above
+moav mgmt-url --json     # machine-readable: mgmt_mode, admin_url, grafana_url
+moav mgmt-url rotate     # generate a new secret path and recreate the web front + Grafana
+```
+
+The URLs carry a per-install secret path — treat them like a password. Every other path on the web-front port serves the decoy site. `rotate` issues a fresh path and recreates the services that embed it; redistribute nothing to users (this is operator-only access). Management access is served from the web front — full walkthrough in [Setup → Management Access](SETUP.md#management-access-admin-dashboard-grafana).
+
 ---
 
 ### Config Donation
@@ -770,6 +812,7 @@ remember; they are identical.
 | `uninstall` | `remove` |
 | `net` | `net-tuning` |
 | `conduit-offsets` | `conduit_offsets`, `conduit-lifetime` |
+| `hysteria-hop` | `hysteria_hop`, `hy2-hop`, `port-hop`, `porthop` |
 | `users` | `user list` |
 | `help` | `-h`, `--help` |
 | `version` | `-v`, `--version` |
@@ -837,6 +880,11 @@ Key variables in `.env` that affect CLI behavior:
 | `CLIENT_SOCKS_PORT` | SOCKS5 port for client mode | `10800` |
 | `CLIENT_HTTP_PORT` | HTTP port for client mode | `18080` |
 | `INITIAL_USERS` | Users created during bootstrap | `1` |
+| `MGMT_MODE` | Management access model: `secret-path`, `loopback`, or `public` | `secret-path` |
+| `MGMT_FRONT_PORT` | TLS port the management web front listens on (`secret-path` mode) | `2053` |
+| `MGMT_SLUG` | Per-install secret path for the dashboards; generated once at bootstrap. Rotate with `moav mgmt-url rotate` | (empty → generated) |
+| `HYSTERIA2_PORT_HOPPING` | Opt-in Hysteria2 UDP port hopping (see [`moav hysteria-hop`](#moav-hysteria-hop-statusapplyrevert)) | `false` |
+| `HYSTERIA2_PORT_HOP_RANGE` | UDP destination port range clients hop across, `LOW-HIGH` | `20000-20050` |
 | `MAHSANET_API_KEY` | MahsaNet API key for config donation | (empty) |
 | `MAHSANET_PROTOCOLS` | Protocols to donate to MahsaNet | `reality hysteria2` |
 | `MAHSANET_POOL` | MahsaNet pool for donated configs | `mahsa` |
@@ -866,7 +914,7 @@ moav start
 moav user add john --package
 
 # 6. Download bundle
-# Visit https://your-server:9443 or use SCP
+# Open the admin URL from `moav status` / `moav mgmt-url`, or use SCP
 ```
 
 ### Daily Operations
