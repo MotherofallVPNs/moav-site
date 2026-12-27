@@ -71,19 +71,42 @@ ufw enable
 | 53/udp | DNS tunnels — dnstt, Slipstream, MasterDNS, XDNS (all 4 via dns-router) | Required if DNS tunnels enabled |
 | 8444/tcp | GooseRelay (SOCKS5-over-Google-Apps-Script exit) | Only if `ENABLE_GOOSERELAY=true` |
 | 80/tcp | Let's Encrypt | Required during cert renewal |
-| 9443/tcp | Admin dashboard | See access control below |
-| 9444/tcp | Grafana | See access control below |
-| 2083/tcp | Grafana CDN proxy | See access control below |
+| 2053/tcp | Management web front (admin dashboard + Grafana, `MGMT_MODE=secret-path`) | Default management entry; see access control below |
+| 9443/tcp | Admin dashboard | Only on the public IP in legacy `MGMT_MODE=public`; loopback-only otherwise |
+| 9444/tcp | Grafana | Only on the public IP in legacy `MGMT_MODE=public`; loopback-only otherwise |
+| 2083/tcp | Grafana CDN proxy | Only on the public IP in legacy `MGMT_MODE=public`; loopback-only otherwise |
 
-Protocol ports (Reality, Hysteria2, etc.) are designed to be public — they require authentication. The concern is admin/monitoring ports.
+Protocol ports (Reality, Hysteria2, etc.) are designed to be public — they require authentication. Management access (admin dashboard + Grafana) is handled by `MGMT_MODE`, below.
 
-#### Option 1: Use `ADMIN_IP_WHITELIST` (Recommended)
+### Admin & Monitoring access model (`MGMT_MODE`)
 
-MoaV's admin dashboard has built-in IP whitelisting. Set in `.env`:
+`MGMT_MODE` in `.env` decides how the admin dashboard and Grafana are reached. Pick one; `moav doctor exposure` reports which is active and whether any management surface answers on the public IP.
+
+#### secret-path (default)
+
+Management access is served from the web front. One TLS front on `MGMT_FRONT_PORT` (default `2053`) serves the decoy site on every path and the dashboards only under a per-install secret path. The standalone `9443`/`9444`/`2083` ports stay on loopback.
+
+- Save the URL bootstrap prints (`https://your-server:2053/<secret-path>/admin/`); reprint with `moav status` / `moav mgmt-url`, rotate with `moav mgmt-url rotate`. Treat it like a password.
+- Open only `2053/tcp` in your firewall.
+- Full walkthrough: [Setup → Management Access](SETUP.md#management-access-admin-dashboard-grafana).
+
+#### loopback (SSH tunnel)
+
+Set `MGMT_MODE=loopback` and `moav apply`. The dashboards bind loopback only — nothing management-related is on the public IP. Reach them over an SSH port-forward:
 
 ```bash
-# Allow only your IP (comma-separated for multiple)
-ADMIN_IP_WHITELIST=YOUR_HOME_IP,YOUR_OFFICE_IP
+# From your local machine
+ssh -L 9443:127.0.0.1:9443 -L 9444:127.0.0.1:9444 root@YOUR_SERVER
+# Then open https://127.0.0.1:9443 (admin) / https://127.0.0.1:9444 (Grafana)
+```
+
+#### public (legacy) — then restrict with `ADMIN_IP_WHITELIST`
+
+`MGMT_MODE=public` publishes the dashboards on `9443`/`9444` directly, the pre-consolidation posture. If you use it, restrict the admin dashboard with its built-in IP allowlist:
+
+```bash
+# In .env
+ADMIN_IP_WHITELIST=YOUR_HOME_IP,YOUR_OFFICE_IP   # comma-separated
 
 # Then restart admin
 moav restart admin
@@ -91,24 +114,7 @@ moav restart admin
 
 This blocks all other IPs at the application level, regardless of Docker/UFW.
 
-#### Option 2: Bind to localhost + SSH tunnel
-
-For maximum security, bind admin/monitoring to `127.0.0.1` so they're only accessible via SSH tunnel:
-
-```bash
-# In .env — bind to localhost only
-PORT_ADMIN=127.0.0.1:9443
-PORT_GRAFANA=127.0.0.1:9444
-```
-
-Then access via SSH tunnel:
-```bash
-# From your local machine
-ssh -L 9443:127.0.0.1:9443 -L 9444:127.0.0.1:9444 root@YOUR_SERVER
-# Then open https://localhost:9443 in your browser
-```
-
-#### Option 3: ufw-docker (Advanced)
+#### ufw-docker (Advanced)
 
 [ufw-docker](https://github.com/chaifeng/ufw-docker) patches UFW to work with Docker by adding rules to the `DOCKER-USER` iptables chain. This makes `ufw` commands effective for Docker ports.
 
@@ -131,20 +137,19 @@ sudo ufw-docker allow moav-admin 8443/tcp from YOUR_IP
 
 ### Admin & Monitoring Access Control
 
-**Admin dashboard** (`https://server:9443`):
+**Admin dashboard** — reached per `MGMT_MODE` (above); in the default `secret-path` mode its address is the saved `https://your-server:2053/<secret-path>/admin/` (reprint with `moav status` / `moav mgmt-url`):
 
 - Username: any value — only the password is checked
 - Password: set during install (in `.env` as `ADMIN_PASSWORD`)
 - Reset: `moav admin password`
-- IP whitelist: `ADMIN_IP_WHITELIST` in `.env`
+- IP whitelist (used in `public` mode): `ADMIN_IP_WHITELIST` in `.env`
 
 > **Fail-closed authentication.** The dashboard **refuses to serve** (HTTP 503) if `ADMIN_PASSWORD` is empty, unset, or one of the known-insecure defaults (`admin`, `change_me_to_something_secure`), rather than silently allowing access. This closes an edge case where an empty password would otherwise accept an empty `Authorization` header. Password comparison is constant-time. If you see a 503 with a remediation message, set a real `ADMIN_PASSWORD` in `.env` and `moav restart admin`.
 
-**Grafana** (`https://server:9444`):
+**Grafana** — reached the same way as the admin dashboard (`secret-path`: `https://your-server:2053/<secret-path>/grafana/`):
 
 - Username: `admin`
 - Password: same as `ADMIN_PASSWORD`
-- Accessible from any IP by default (password-protected)
 
 **Internal services** (not publicly accessible):
 
@@ -191,9 +196,11 @@ Cleanest combinations: **a fresh domain fronted through Cloudflare**, or **domai
 
 Reality's `REALITY_TARGET` (and `XHTTP_REALITY_TARGET`) is the public TLS site the inbound proxies non-Reality TLS hellos to. Every probe and every misauthenticated client gets that site's real ServerHello back — so an outside observer sees a normal connection to a real CDN, not a closed port.
 
+**`REALITY_TARGET` now defaults to empty**, and bootstrap selects a target for this install from a vetted pool. Leave it empty to accept the per-install pick, or set an explicit `host:port` to pin one. When `TELEMT_TLS_DOMAIN` is empty, the Telegram MTProxy fake-TLS SNI follows the chosen Reality host, so the box presents one coherent impersonated site across its TLS-camouflaged ports.
+
 **The hostname MUST resolve in public DNS and be reachable from your server's network.** If it doesn't, the inbound RSTs every TLS hello — including ones from your own users — and your `:443` looks visibly dead to passive scanners. This is exactly what issue #115 reported (`update.samsung.com` is not a real public hostname; Samsung's update infrastructure uses opaque internal names).
 
-Bootstrap now validates this and `moav doctor reality` re-checks it post-deployment.
+Bootstrap validates the target, and `moav doctor reality` re-checks it post-deployment. The check now also confirms the target meets Reality's handshake criteria — **TLS 1.3 + HTTP/2 (h2) + X25519** — and flags one that doesn't (e.g. an HTTP/1.1-only host), so a weak target isn't trusted silently.
 
 **Vetted targets:**
 
@@ -575,7 +582,8 @@ As admin:
 - [ ] SSH keys only, no password auth
 - [ ] SSH port changed from default 22
 - [ ] System auto-updates enabled
-- [ ] Admin IP whitelist configured (`ADMIN_IP_WHITELIST`)
+- [ ] Management access reviewed (`moav doctor exposure`) — default `secret-path`, or `ADMIN_IP_WHITELIST` set if using `public` mode
+- [ ] Admin URL saved somewhere safe (reprint with `moav mgmt-url`)
 - [ ] Strong admin password (16+ characters)
 - [ ] Unique user credentials for everyone
 - [ ] `moav doctor` passes all checks

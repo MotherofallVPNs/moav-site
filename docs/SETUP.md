@@ -34,13 +34,17 @@ Complete guide to deploy MoaV on a VPS or home server.
 | 51820/udp | UDP | WireGuard | No |
 | 51821/udp | UDP | AmneziaWG | No |
 | 8080/tcp | TCP | wstunnel | No |
-| 9443/tcp | TCP | Admin dashboard | No |
-| 9444/tcp | TCP | Grafana (monitoring) | No |
+| 2053/tcp | TCP | Management web front — admin dashboard + Grafana (`MGMT_MODE=secret-path`, the default) | No |
+| 9443/tcp | TCP | Admin dashboard — **only** when `MGMT_MODE=public`; loopback-only otherwise | No |
+| 9444/tcp | TCP | Grafana (monitoring) — **only** when `MGMT_MODE=public`; loopback-only otherwise | No |
 | 993/tcp | TCP | Telegram MTProxy (telemt) | No |
 | 2096/tcp | TCP | XHTTP (VLESS+XHTTP+Reality) | No |
 | 53/udp | UDP | DNS tunnels — dnstt, Slipstream, MasterDNS, XDNS (all 4 share port 53 via dns-router) | Yes |
 | 8444/tcp | TCP | GooseRelay (when `ENABLE_GOOSERELAY=true`) | No |
 | 80/tcp | TCP | Let's Encrypt | Yes (during setup) |
+
+!!! note "Management access (admin dashboard + Grafana)"
+    By default the admin dashboard and Grafana are served from the web front on **port 2053** under a per-install secret path, and the standalone `9443`/`9444` ports are bound to loopback. Open `2053/tcp` for the default mode; open `9443`/`9444` only if you switch to the legacy `MGMT_MODE=public`. See [Management Access](#management-access-admin-dashboard-grafana).
 
 ---
 
@@ -172,9 +176,11 @@ SERVER_IP=
 # Initial users to create during bootstrap
 INITIAL_USERS=1
 
-# Reality target (site to impersonate)
-# Good choices: dl.google.com, www.apple.com, www.doi.org
-REALITY_TARGET=dl.google.com:443
+# Reality target (site to impersonate).
+# LEAVE EMPTY (recommended): bootstrap picks a target for this install from a
+# vetted pool. Set an explicit host:port to pin one — see "Choosing a Reality
+# Target (SNI)" below.
+REALITY_TARGET=
 
 # CDN mode. OFF by default: a CDN link only works once the record is proxied and
 # port-rewritten, so set ENABLE_CDN=true once that is in place. CDN_SUBDOMAIN is
@@ -294,12 +300,15 @@ ufw allow 2096/tcp   # VLESS+XHTTP+Reality
 # DNS tunnel
 ufw allow 53/udp
 
-# Admin
-ufw allow 9443/tcp
+# Management web front (admin dashboard + Grafana) — default MGMT_MODE=secret-path
+ufw allow 2053/tcp
 
-# Monitoring (Grafana)
-ufw allow 9444/tcp
+# Admin / Grafana direct ports — ONLY if you set MGMT_MODE=public (loopback-only otherwise)
+# ufw allow 9443/tcp   # Admin dashboard
+# ufw allow 9444/tcp   # Grafana
 ```
+
+> UFW rules are informational for Docker-published ports (see [OPSEC → Firewall & Docker](OPSEC.md#firewall-docker)). The point here is which ports you actually need reachable.
 
 **Verify Services:**
 ```bash
@@ -343,7 +352,10 @@ ls outputs/bundles/
 
 **1. Admin Dashboard (Easiest):**
 
-1. Open `https://your-server:9443` in browser
+1. Open the admin URL. In the default mode it is a per-install secret-path URL —
+   bootstrap prints it, and you can reprint it any time with `moav status` or
+   `moav mgmt-url`. It looks like `https://your-server:2053/<secret-path>/admin/`.
+   (See [Management Access](#management-access-admin-dashboard-grafana) for the other modes.)
 2. Log in with **any username** and your `ADMIN_PASSWORD` — only the password is checked
 3. Click **Download** next to any user in the "User Bundles" section
 
@@ -424,12 +436,18 @@ existing bundles carry the new CDN link.
 
 Reality protocols (VLESS+Reality and XHTTP+Reality) impersonate a legitimate website during the TLS handshake. The **Reality target** (also called SNI) is the domain your proxy pretends to be. DPI sees a normal TLS connection to that domain, not a proxy.
 
+!!! tip "The default is now per-install"
+    Leave `REALITY_TARGET=` **empty** (the shipped default) and bootstrap picks a target for this install from a vetted pool, so you don't have to choose one. Set an explicit `host:port` only when you want to pin a specific site — for example a domestic, high-traffic site in your region (see below). When `TELEMT_TLS_DOMAIN` is empty, the Telegram MTProxy fake-TLS SNI follows the chosen Reality host automatically.
+
 ### Requirements
 
 The target domain **must** support:
 
 - **TLS 1.3** — required for Reality's handshake
 - **HTTP/2 (h2)** — required for ALPN negotiation
+- **X25519** key exchange — required for Reality's post-quantum handshake
+
+`moav doctor reality` runs these checks (TLS 1.3 + h2 + X25519) against your configured target and reports a target that fails them.
 
 ### How to Verify a Target
 
@@ -471,7 +489,7 @@ Instead, choose a domain that:
 
 | Domain | Notes |
 |--------|-------|
-| `dl.google.com` | Default, works everywhere but well-known |
+| `www.cloudflare.com` | In the vetted pool; real TLS 1.3 + h2, won't go dark |
 | `www.doi.org` | Academic, low profile |
 | `gateway.icloud.com` | Apple services |
 
@@ -524,6 +542,55 @@ moav doctor                      # diagnostics: DNS, ports, certs, resources
 
 Profiles group the services (`proxy`, `wireguard`, `amneziawg`, `dnstunnel`, `trusttunnel`, `xhttp`,
 `telegram`, `admin`, `conduit`, `snowflake`, `monitoring`). Full reference: **[CLI](CLI.md)**.
+
+## Management Access (Admin Dashboard & Grafana)
+
+Management access is served from the web front. `MGMT_MODE` in `.env` selects how you reach the admin dashboard and Grafana:
+
+| `MGMT_MODE` | How you reach the dashboards | Public port |
+|---|---|---|
+| `secret-path` **(default)** | A single TLS web front serves the ordinary decoy site on every path and the dashboards only under a per-install secret path. Reach them over the saved URL from anywhere. | `MGMT_FRONT_PORT` (default `2053`) |
+| `loopback` | The dashboards bind loopback only — reach them over an SSH port-forward. | none |
+| `public` | Legacy: the dashboards publish on their own ports (`9443`/`9444`) on the public IP. | `9443`, `9444` |
+
+### secret-path (default)
+
+Bootstrap generates a long random path segment (`MGMT_SLUG`) once and prints the URL. It looks like:
+
+```text
+admin:   https://your-server:2053/<secret-path>/admin/
+grafana: https://your-server:2053/<secret-path>/grafana/
+```
+
+- **Save it** — treat the URL like a password. Every other path on `2053` serves the decoy site.
+- **Reprint it** any time with `moav status` or `moav mgmt-url` (add `--json` for scripting).
+- **Rotate it** with `moav mgmt-url rotate` — this generates a new path and recreates the web front and Grafana with it.
+- Open `MGMT_FRONT_PORT` (`2053`) in your firewall. The standalone `9443`/`9444` ports stay on loopback.
+
+Change the front port with `MGMT_FRONT_PORT` in `.env` (port `443` is taken by the Reality transport, so the front rides its own port), then `moav apply`.
+
+### loopback (SSH tunnel)
+
+Set `MGMT_MODE=loopback` and `moav apply`. Nothing management-related is published on the public IP. From your own machine:
+
+```bash
+ssh -L 9443:127.0.0.1:9443 -L 9444:127.0.0.1:9444 root@your-server
+# then open https://127.0.0.1:9443 (admin) and https://127.0.0.1:9444 (Grafana)
+```
+
+### public (legacy)
+
+Set `MGMT_MODE=public` to publish the dashboards on `9443`/`9444` directly. If you use it, also set `ADMIN_IP_WHITELIST` and open those ports. `moav doctor exposure` flags this mode. See [OPSEC → Admin & Monitoring Access Control](OPSEC.md#admin-monitoring-access-control).
+
+### Recovering the admin URL
+
+Lost the URL? It is never only in the install output:
+
+```bash
+moav status           # prints the current admin + Grafana URLs when running
+moav mgmt-url         # prints the current secret-path URLs
+moav mgmt-url rotate  # if you'd rather issue a fresh path
+```
 
 ## Server Migration
 
@@ -739,6 +806,9 @@ git pull
 docker compose --profile all build
 moav restart
 ```
+
+!!! note "Upgrading: management access changes"
+    `moav update` keeps your current management posture. If your `.env` already pinned the admin/Grafana bind address (an earlier loopback-hardening setup), the update records the equivalent `MGMT_MODE` (`loopback` or `public`) so nothing new is published — it does **not** silently switch you to the `secret-path` web front. A fresh install adopts `secret-path` by default. To move an existing install onto the web front, set `MGMT_MODE=secret-path` in `.env` and run `moav apply`, then save the URL it prints (or run `moav mgmt-url`). See [Management Access](#management-access-admin-dashboard-grafana).
 
 ### Breaking Changes
 

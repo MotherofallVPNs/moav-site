@@ -42,9 +42,15 @@ moav start monitoring
 
 ## Access
 
-Grafana is on **port 9444** over HTTPS: `https://your-domain:9444` (or the server IP). Log in as **`admin`** with your `ADMIN_PASSWORD` — the same one as the admin dashboard.
+How you reach Grafana depends on `MGMT_MODE` (it shares the management access model with the admin dashboard — see [Setup → Management Access](SETUP.md#management-access-admin-dashboard-grafana)):
 
-For a faster, CDN-fronted route see [Cloudflare CDN for Grafana](#cloudflare-cdn-for-faster-grafana-recommended) below.
+- **`secret-path` (default):** Grafana is served from the web front under your per-install secret path, e.g. `https://your-server:2053/<secret-path>/grafana/`. Reprint the URL with `moav status` or `moav mgmt-url`.
+- **`loopback`:** reach it over an SSH port-forward at `https://127.0.0.1:9444` (`ssh -L 9444:127.0.0.1:9444 root@your-server`).
+- **`public` (legacy):** Grafana publishes directly on **port 9444**: `https://your-server:9444`.
+
+Log in as **`admin`** with your `ADMIN_PASSWORD` — the same one as the admin dashboard.
+
+For a faster, CDN-fronted route (legacy `public` mode) see [Cloudflare CDN for Grafana](#cloudflare-cdn-for-faster-grafana-recommended) below.
 
 ## Pre-built dashboards
 
@@ -135,6 +141,9 @@ PORT_GRAFANA=9444    # External Grafana port (default: 9444)
 
 Grafana can be slow to load over high-latency connections due to large JS/CSS assets. You can use Cloudflare's CDN to cache static assets for much faster loading.
 
+!!! note "Applies to `MGMT_MODE=public`"
+    The CDN route fronts the `grafana-proxy` service on port 2083. That service is only published on the public IP in legacy `public` mode; in the default `secret-path` and in `loopback` mode it stays on loopback. Set `MGMT_MODE=public` before using this route.
+
 **Step 1: Add DNS Record**
 
 In Cloudflare Dashboard, add:
@@ -216,7 +225,8 @@ Approximate additional resources when monitoring is enabled:
 ## Security
 
 - **Prometheus** is internal only (no external port exposed)
-- **Grafana** requires authentication via `ADMIN_PASSWORD`
+- **Grafana** requires authentication via `ADMIN_PASSWORD`, and by default (`MGMT_MODE=secret-path`/`loopback`) it is not published on the public IP — it is reached from the web front or over an SSH tunnel
+- **Snowflake metrics** (the Prometheus endpoint the exporter scrapes) are bound to the internal Docker bridge address, not the public IP; the in-stack scraper still reaches them. Override the bind with `SNOWFLAKE_METRICS_ADDRESS` if needed
 - All exporters expose metrics only to the internal Docker network
 
 ## What's Not Included

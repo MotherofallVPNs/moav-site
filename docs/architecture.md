@@ -56,8 +56,8 @@ Every protocol is one or more containers grouped into a docker-compose **profile
 | `dnstunnel` | `dns-router`, `dnstt`, `slipstream`, `masterdns`, `xray` | All four [DNS tunnels](protocols.md#dns-tunnels), sharing port 53 |
 | `trusttunnel` | `trusttunnel` | TrustTunnel (HTTP/2 + QUIC over TLS) |
 | `telegram` | `telemt` | Telegram MTProxy (fake-TLS) |
-| `admin` | `admin`, `docker-proxy` | The dashboard on `:9443` |
-| `monitoring` | `grafana`, `prometheus`, exporters, `cadvisor` | Metrics and dashboards on `:9444` |
+| `admin` | `admin`, `docker-proxy` (+ `mgmt-front` in `secret-path` mode) | The admin dashboard, reached per `MGMT_MODE` |
+| `monitoring` | `grafana`, `prometheus`, exporters, `cadvisor` | Metrics and Grafana, reached per `MGMT_MODE` |
 | `conduit` | `psiphon-conduit` | Bandwidth donated to Psiphon |
 | `snowflake` | `snowflake` + exporter | Bandwidth donated to Tor |
 | `client` | `client` | Local testing (`moav test`) |
@@ -154,6 +154,7 @@ Every service runs in its own container with least-privilege defaults applied in
 - **Non-root** — services that must read the root-owned Let's Encrypt cert (sing-box, wstunnel) start their entrypoint as root only long enough to copy the cert into a tmpfs, then drop to an unprivileged user via `setpriv` before exec'ing the daemon.
 - **No direct Docker socket** — the admin dashboard reads container status through a read-only [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) scoped to `CONTAINERS`/`NETWORKS` only, never mounting `/var/run/docker.sock` into the app.
 - **Admin auth fails closed** — the dashboard refuses to serve (HTTP 503) if `ADMIN_PASSWORD` is empty or one of the known-insecure defaults, and uses constant-time comparison; an optional IP allow-list narrows access further. See [OPSEC](OPSEC.md).
+- **Management access model** — `MGMT_MODE` selects how the admin dashboard and Grafana are reached. By default (`secret-path`) management access is served from the web front (`mgmt-front`): it presents the decoy site on every path and reverse-proxies the dashboards only under a per-install secret path, while the standalone `9443`/`9444` ports stay on loopback. `loopback` keeps them loopback-only (SSH tunnel); `public` is the legacy direct-port posture. See [OPSEC → Admin & Monitoring access model](OPSEC.md#admin-monitoring-access-model-mgmt_mode).
 - **Secrets** live under the `moav_state` Docker volume (`state/keys/`, `state/users/<user>/`), generated with `openssl rand` / `wg genkey` / `x25519`, mounted read-only into the admin service.
 
 ## Service lifecycle & health

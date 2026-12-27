@@ -9,15 +9,24 @@ By default the decoy is a small **backgammon game** page — deliberately mundan
 
 ## Anti-fingerprinting: every server looks different
 
-If every MoaV deployment served a byte-identical decoy, a censor could fingerprint that page once and flag every server that returns it. To prevent that, the page is **regenerated on each container start** from a template, with a randomized title, headings, theme, and content. Two MoaV servers won't serve the same bytes.
+If every MoaV deployment served a byte-identical decoy, a censor could fingerprint that page once and flag every server that returns it. To prevent that, the page is **regenerated on each container start** from a template. The randomizer varies two things per deploy:
+
+1. **The archetype** — which kind of site this looks like. MoaV ships three:
+   - **backgammon game** (the default)
+   - **"coming soon" / under construction** landing page
+   - **personal notes** page
+2. **Within the archetype** — the title, heading and footer wording, a colour theme, and a random HTML comment, so even two installs of the same archetype differ in copy, palette and body hash.
+
+The archetype is picked at random on each start, so two MoaV servers won't serve the same bytes — or necessarily the same kind of page.
 
 ## How it's wired
 
 - **Service:** `moav-decoy` (`nginx:alpine`), listening on port 80.
-- **Template:** `web/index.html.template`, rendered to the served `index.html` at startup.
+- **Templates:** `web/index.html.template` (backgammon) plus one `web/decoy-<name>.html.template` per additional archetype (`decoy-construction`, `decoy-notes`). One is chosen and rendered to the served `index.html` at startup.
 - **Randomizer:** `configs/decoy/40-randomize.sh`, run as an nginx entrypoint hook.
 - **nginx config:** `configs/decoy/default.conf` — serves the site and the `/.well-known/acme-challenge/` path so certbot can issue TLS certificates.
 - **Reality masquerade:** `configs/sing-box/config.json.template` points Reality's `masquerade` at `http://decoy:80`.
+- **Management web front:** in the default `MGMT_MODE=secret-path`, the management front reverse-proxies this same decoy on every path except the per-install secret one (see [Setup → Management Access](SETUP.md#management-access-admin-dashboard-grafana)).
 
 ## Customizing it
 
@@ -28,6 +37,8 @@ moav restart decoy
 ```
 
 Pick something that would look ordinary for a server in your region — a small business page, a personal blog, a simple landing page. Keep it static and unremarkable. The randomizer varies the surface details on each start; the overall design is yours.
+
+**Adding an archetype:** drop another `web/decoy-<name>.html.template` (with the same `%%TITLE%%` / `%%HEADING%%` / `%%FOOTER%%` / colour placeholders) and add a matching case branch in `configs/decoy/40-randomize.sh`. More archetypes mean the randomizer has more kinds of site to choose from.
 
 ## What it is and isn't
 
