@@ -603,17 +603,16 @@ curl -s -o /dev/null -w "%{http_code}" https://d1234abcd.cloudfront.net/test
 
 > **Quick check:** Run `moav doctor dns` to verify NS delegation for DNS tunnel subdomains, and `moav doctor ports` to check port 53 conflicts.
 
-**Enabling/disabling individual tunnels:** All four DNS tunnels share port 53 via `dns-router` (queries fanned out by subdomain suffix). Enable or disable each independently in `.env`:
+**Enabling/disabling individual tunnels:** All three DNS tunnels share port 53 via `dns-router` (queries fanned out by subdomain suffix). Enable or disable each independently in `.env`:
 ```bash
-# All four DNS tunnels are on by default:
+# All three DNS tunnels are on by default:
 ENABLE_DNSTT=true
-ENABLE_SLIPSTREAM=true
 ENABLE_MASTERDNS=true
 ENABLE_XDNS=true       # needs FinalMask-aware client; set false to opt out
 PORT_DNS=53            # dns-router public port (owns port 53)
 PORT_XDNS=5356         # xray XDNS secondary host port
 ```
-Or use `moav switch-dns` to manage tunnel daemons: `moav switch-dns dnstt+slipstream+masterdns+xdns` (all four) or `moav switch-dns off`.
+Or use `moav switch-dns` to manage tunnel daemons: `moav switch-dns dnstt+masterdns+xdns` (all three) or `moav switch-dns off`.
 
 **Check logs for domain issues:**
 ```bash
@@ -683,7 +682,7 @@ Watch `moav logs -f dnstt` alongside it: if you see `begin stream` (not just `be
 **Fix (client side):** lower the client's dnstt MTU.
 
 - The **standalone dnstt-client** picks a safe MTU automatically — it works out of the box.
-- **MahsaNG v16 does not expose a dnstt MTU control**, so dnstt often opens a session but never a stream there. On MahsaNG, prefer **MasterDNS** (the native DNS tunnel in v16 — it manages its own small MTU, e.g. upload 109 / download 500, and works without tuning) or **Slipstream**; use the standalone dnstt-client when you specifically need dnstt with a tunable MTU.
+- **MahsaNG v16 does not expose a dnstt MTU control**, so dnstt often opens a session but never a stream there. On MahsaNG, prefer **MasterDNS** (the native DNS tunnel in v16 — it manages its own small MTU, e.g. upload 109 / download 500, and works without tuning); use the standalone dnstt-client when you specifically need dnstt with a tunable MTU.
 
 > The same "session opens, nothing flows" logic applies to any DNS tunnel: the server side is almost never the culprit if the isolation test above passes — check the client's MTU/transport (UDP vs DoH) settings.
 
@@ -693,7 +692,7 @@ Watch `moav logs -f dnstt` alongside it: if you see `begin stream` (not just `be
 
 **Cause — client-type mismatch, by design (not a bug):** the client is an **SSH-over-DNS app** (HTTP Injector / Dark Tunnel / "SSH + DNSTT" style) that expects an **SSH server** at the far end of the tunnel. MoaV's DNS tunnels forward to **sing-box's SOCKS5 inbound** (`sing-box:1080`), *not* an SSH host — so sing-box receives SSH handshake bytes it can't parse and resets the connection.
 
-**MoaV's DNS tunnels (dnstt, Slipstream, MasterDNS) are a SOCKS5 transport, not an SSH host.** Use a client that speaks SOCKS5 to the tunnel endpoint:
+**MoaV's DNS tunnels (dnstt, MasterDNS) are a SOCKS5 transport, not an SSH host.** Use a client that speaks SOCKS5 to the tunnel endpoint:
 
 - the standalone **dnstt-client**, with your app pointing SOCKS5 at its local listener;
 - **MahsaNG v16** (use its native **MasterDNS** tunnel);

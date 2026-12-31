@@ -27,7 +27,6 @@ Everything below arrives in the bundle you were sent. Opening its **`README.html
 | [AmneziaWG](https://github.com/amnezia-vpn/amneziawg-linux-kernel-module) | 51821/udp | Obfuscated WireGuard, designed to resist common DPI signatures |
 | [WireGuard](https://www.wireguard.com/) + [wstunnel](https://github.com/erebe/wstunnel) | 8080/tcp | VPN wrapped in WebSocket |
 | [DNS Tunnel (dnstt)](https://www.bamsoftware.com/software/dnstt/) | 53/udp | Last resort, slow but hard to block |
-| [Slipstream](https://github.com/Mygod/slipstream-rust) | 53/udp | QUIC-over-DNS, 1.5-5x faster than dnstt |
 | [Telegram MTProxy](https://github.com/telemt/telemt) | 993/tcp | Fake-TLS V2, direct Telegram access |
 | [XHTTP (VLESS+XHTTP+Reality)](https://github.com/XTLS/Xray-core) | 2096/tcp | XHTTP transport with Reality TLS, experimental |
 | [Psiphon](https://psiphon.ca/) | Various | Standalone app, uses Psiphon network |
@@ -135,8 +134,7 @@ Try these in order. If one doesn't work, try the next:
 7. **WireGuard (wstunnel)** - VPN wrapped in WebSocket, for restrictive networks (port 8080/tcp)
 8. **Tor (Snowflake)** - Uses Tor network (no server needed)
 9. **DNS Tunnel (dnstt)** - Last resort, very slow but hard to block (port 53/udp)
-10. **Slipstream** - QUIC-over-DNS, 1.5-5x faster than dnstt (port 53/udp)
-11. **Psiphon** - Standalone app only, uses Psiphon network (not via MoaV client)
+10. **Psiphon** - Standalone app only, uses Psiphon network (not via MoaV client)
 
 **Telegram-specific:** Use the **Telegram MTProxy** link (in `telegram-proxy-link.txt`) directly in the Telegram app. This only works for Telegram traffic — it's not a general proxy.
 
@@ -563,19 +561,10 @@ Most protocols just work once the subscription is imported. These have quirks wo
     2. Run: `dnstt-client -doh https://1.1.1.1/dns-query -pubkey YOUR_KEY t.yourdomain.com 127.0.0.1:1080`
     3. Configure apps to use SOCKS5 proxy `127.0.0.1:1080`
 
-    ### Slipstream (Faster DNS Tunnel)
+    ### Slipstream
 
-    Slipstream is a QUIC-over-DNS tunnel that is 1.5-5x faster than dnstt. See `slipstream-instructions.txt` in your bundle.
-
-    **Summary:**
-    1. Download slipstream-client from https://github.com/net2share/slipstream-rust-build/releases
-    2. Copy the certificate file `slipstream-cert.pem` from your bundle
-    3. Run: `slipstream-client --domain s.yourdomain.com --cert slipstream-cert.pem --dns-server 1.1.1.1:53 --socks-listen 127.0.0.1:1080`
-    4. Configure apps to use SOCKS5 proxy `127.0.0.1:1080`
-
-    **Modes:**
-    - **Resolver mode** (default, stealthier): Uses public DNS resolvers (~60 KB/s)
-    - **Authoritative mode** (faster, less stealthy): Connects directly to server (~3-4 MB/s)
+    !!! warning "Removed in MoaV 2.6.0"
+        Slipstream was removed from MoaV in 2.6.0 because the upstream project is archived. Use **MasterDNS** or **dnstt** for DNS tunnelling.
 
     ### XDNS (Xray mKCP DNS Tunnel)
 
@@ -594,7 +583,7 @@ Most protocols just work once the subscription is imported. These have quirks wo
     - Best for **Telegram only** — too slow for web browsing
     - MTU 35 (default) is safest. Try 67 or 130 for faster speeds if your network allows
     - MTU must match on both server and client
-    - All four DNS tunnels (dnstt, Slipstream, MasterDNS, XDNS) run simultaneously on port 53 — `dns-router` fans queries out by subdomain, so no conflict
+    - All three DNS tunnels (dnstt, MasterDNS, XDNS) run simultaneously on port 53 — `dns-router` fans queries out by subdomain, so no conflict
     - **Resolver choice matters.** The default `xdns-config.json` round-robins across multiple public DNS resolvers (set by `XDNS_RESOLVERS` in the server's `.env`); if it keeps dropping, swap in resolvers that actually answer from your network. See [protocols.md → Reachable DNS resolvers](protocols.md#reachable-dns-resolvers) for scanner tools ([findns](https://github.com/SamNet-dev/findns), [dns-mns](https://gitlab.com/E-Gurl/dns-mns)).
 
     ---
@@ -692,7 +681,7 @@ moav test user1
 moav test user1 --json
 ```
 
-The test checks: Reality, Trojan, Hysteria2, WireGuard (config validation), dnstt, and Slipstream.
+The test checks: Reality, Trojan, Hysteria2, WireGuard (config validation), dnstt, and MasterDNS.
 
 **Sample output:**
 ```

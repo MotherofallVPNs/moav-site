@@ -21,7 +21,7 @@ What DNS records MoaV needs, and how to add them. Most setups need **one to six 
 | **Hysteria2** | — | ✅ |
 | **TrustTunnel** | — | ✅ |
 | **CDN-fronted VLESS** *(via Cloudflare)* | — | ✅ |
-| **dnstt · Slipstream · MasterDNS · XDNS** *(DNS tunnels)* | — | ✅ |
+| **dnstt · MasterDNS · XDNS** *(DNS tunnels)* | — | ✅ |
 
 The domain-only ones need either a Let's Encrypt certificate or an NS delegation, and both require a real domain. Nothing is lost by adding a domain later: set `DOMAIN=` and re-run `moav bootstrap`.
 
@@ -33,7 +33,7 @@ Add only the rows for the features you enable. This table is the whole story —
 |---|---|---|:-:|---|
 | A | `@` | server IP | DNS only | **Always** — Trojan, Hysteria2, Reality, TLS |
 | A | `dns` | server IP | DNS only | Any DNS tunnel (the nameserver for the delegations below) |
-| NS | `t`, `s`, `m`, `x` | `dns.yourdomain.com` | — | One per [DNS tunnel](protocols.md#dns-tunnels) you expose |
+| NS | `t`, `m`, `x` | `dns.yourdomain.com` | — | One per [DNS tunnel](protocols.md#dns-tunnels) you expose |
 | A | `cdn` | server IP | **Proxied** | [CDN mode](#cdn-mode) |
 | A | `www` | server IP | **Proxied** | [CDN mode](#cdn-mode) stealth connect address (`CDN_ADDRESS=www.…`) |
 | A | `grafana` | server IP | **Proxied** | Faster Grafana over the CDN *(optional)* |
@@ -44,7 +44,6 @@ Each `NS` row is a separate delegation handing that subdomain to your own server
 
 ```
 t.yourdomain.com    NS    dns.yourdomain.com      # dnstt
-s.yourdomain.com    NS    dns.yourdomain.com      # Slipstream
 m.yourdomain.com    NS    dns.yourdomain.com      # MasterDNS
 x.yourdomain.com    NS    dns.yourdomain.com      # XDNS
 ```
@@ -166,7 +165,7 @@ Only needed if the server sits behind a router (home, office, NAT).
 | `443/udp` | Hysteria2 | **domain only** |
 | `8443/tcp` | Trojan | **domain only** |
 | `4443/tcp` + `4443/udp` | TrustTunnel (HTTP/2 + QUIC) | **domain only** |
-| `53/udp` | [DNS tunnels](protocols.md#dns-tunnels) *(all four via `dns-router`)* | **domain only** |
+| `53/udp` | [DNS tunnels](protocols.md#dns-tunnels) *(all three via `dns-router`)* | **domain only** |
 | `2082/tcp` | CDN origin | only if the CDN reaches your origin directly |
 
 ### Home server / Raspberry Pi

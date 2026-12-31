@@ -101,7 +101,7 @@ Ten dashboards ship preconfigured, so there's nothing to build:
 |---|---|
 | **sing-box** | Per-user connections and throughput for Reality, Trojan, Hysteria2, Shadowsocks |
 | **WireGuard** · **AmneziaWG** | Peer handshakes, transfer per peer |
-| **DNS tunnels** | Traffic across dnstt, Slipstream, MasterDNS, XDNS |
+| **DNS tunnels** | Traffic across dnstt, MasterDNS, XDNS |
 | **Xray** · **telemt** | XHTTP/XDNS and Telegram MTProxy activity |
 | **Conduit** · **Snowflake** | Bandwidth you're donating to Psiphon and Tor users |
 | **System** · **Containers** | CPU, memory, disk, and per-container resource use |

@@ -46,7 +46,7 @@ survive Iran's censorship:
 | **Hysteria2** | `hysteria2://` | ✅ | Fast, but UDP is frequently throttled/blocked in Iran. |
 | WireGuard / AmneziaWG | `.conf` | ❌ | Not a V2Ray URI — use the WireGuard/Amnezia app. |
 | TrustTunnel | config file | ❌ | Use the TrustTunnel client. |
-| dnstt / Slipstream / **MasterDNS** | DNS tunnel | ⚠️ | Not a subscription entry, but **MahsaNG v16 has a native MasterDNS tab** — see §5. |
+| dnstt / **MasterDNS** | DNS tunnel | ⚠️ | Not a subscription entry, but **MahsaNG v16 has a native MasterDNS tab** — see §5. |
 | **GooseRelay** | — | ⚠️ | **MahsaNG v16 bundles the GooseRelay client** — see §6 below. Not a V2Ray URI; configured separately via `tunnel_key` + Apps Script URL. |
 | Telegram MTProxy | `tg://proxy` | ❌ | Import directly into the Telegram app, not MahsaNG. |
 
@@ -131,7 +131,7 @@ MasterDNS tab**, and MoaV can run the matching MasterDNS server:
 2. The user's bundle gets `masterdns-instructions.txt` with the domain +
    encryption key. Enter those in MahsaNG's MasterDNS section.
 
-MasterDNS is faster and far more loss-tolerant than dnstt/Slipstream and was
+MasterDNS is faster and far more loss-tolerant than dnstt and was
 battle-tested through Iran's 2025 70-day blackout — see the
 [DNS-tunnel comparison](protocols.md#which-one-should-i-use). Keep a normal
 proxy config (Reality/CDN) as the primary and MasterDNS as the emergency
