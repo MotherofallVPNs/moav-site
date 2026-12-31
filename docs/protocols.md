@@ -20,7 +20,6 @@ MoaV deploys 18+ circumvention transports and fallback paths, plus optional Psip
 | [WireGuard (wstunnel)](#wireguard-wstunnel) | 8080/tcp | High | High | No |
 | [Telegram MTProxy](#telegram-mtproxy) | 993/tcp | High | Medium | No |
 | [dnstt](#dnstt) | 53/udp | Medium | Low | Yes |
-| [Slipstream](#slipstream) | 53/udp | Medium | Low-Medium | Yes |
 | [MasterDNS](#masterdns) | 53/udp | Medium | Medium | Yes |
 | [GooseRelay](#gooserelay) | 8444/tcp | Very High | Low-Medium | No |
 | [Psiphon Conduit](#psiphon-conduit) | dynamic | High | Medium | No |
@@ -316,7 +315,7 @@ They are **slow**. Treat them as the fallback that keeps chat and messaging aliv
 
 ### How it works
 
-MoaV runs **four** DNS tunnels **simultaneously** on the same public port 53. A small Go service, `dns-router`, is the only thing bound to that port; it reads each query's subdomain prefix and forwards to the matching tunnel container on an internal port.
+MoaV runs **three** DNS tunnels **simultaneously** on the same public port 53. A small Go service, `dns-router`, is the only thing bound to that port; it reads each query's subdomain prefix and forwards to the matching tunnel container on an internal port.
 
 ```
               Public 53/udp
@@ -326,7 +325,6 @@ MoaV runs **four** DNS tunnels **simultaneously** on the same public port 53. A 
             └──────┬──────┘
                    │  routes by subdomain prefix
        t.*  ─────►  dnstt        (KCP + Noise)
-       s.*  ─────►  slipstream   (QUIC-over-DNS)
        m.*  ─────►  masterdns    (ARQ, MahsaNG-native)
        x.*  ─────►  xray         (XDNS via FinalMask)
                    │
@@ -334,7 +332,7 @@ MoaV runs **four** DNS tunnels **simultaneously** on the same public port 53. A 
               sing-box  ──►  internet
 ```
 
-Because they are separated by subdomain rather than by port, there is no "pick one" decision: a user connects with whichever tunnel their client supports, and all four can serve traffic at once.
+Because they are separated by subdomain rather than by port, there is no "pick one" decision: a user connects with whichever tunnel their client supports, and all three can serve traffic at once.
 
 ### What MoaV sets up for you
 
@@ -343,19 +341,18 @@ Each tunnel needs an **NS delegation** handing its subdomain to your server, plu
 ```
 dns.yourdomain.com  A   YOUR_SERVER_IP     # the nameserver
 t.yourdomain.com    NS  dns.yourdomain.com # dnstt
-s.yourdomain.com    NS  dns.yourdomain.com # Slipstream
 m.yourdomain.com    NS  dns.yourdomain.com # MasterDNS
 x.yourdomain.com    NS  dns.yourdomain.com # XDNS
 ```
 
 `moav doctor dns` writes exactly the records your configuration needs to `outputs/dns-records.txt`, ready to import into Cloudflare. Full walkthrough: [DNS Configuration](DNS.md#with-a-domain-the-records).
 
-All four are on by default. Toggle them individually with `ENABLE_DNSTT` / `ENABLE_SLIPSTREAM` / `ENABLE_MASTERDNS` / `ENABLE_XDNS`, or set the combination in one command:
+All three are on by default. Toggle them individually with `ENABLE_DNSTT` / `ENABLE_MASTERDNS` / `ENABLE_XDNS`, or set the combination in one command:
 
 ```bash
 moav switch-dns                                    # show what is on
-moav switch-dns dnstt+slipstream+masterdns+xdns    # all four
-moav switch-dns dnstt+slipstream                   # the classic pair
+moav switch-dns dnstt+masterdns+xdns               # all three
+moav switch-dns dnstt+masterdns                    # the classic pair
 moav switch-dns off                                # no DNS tunnels
 ```
 
@@ -366,14 +363,13 @@ A disabled tunnel's container stays down and `dns-router` simply has no backend 
 | Tunnel | Subdomain | Speed vs dnstt | Loss resilience | Best for |
 |---|---|---|---|---|
 | **dnstt** | `t` | 1× *(baseline)* | low | **Widest client support** — standalone client on 25+ platforms |
-| **Slipstream** | `s` | 1.5–5× | medium | Faster general use where a Slipstream client exists |
 | **MasterDNS** | `m` | up to 9× | **high** *(ARQ + packet duplication + multi-resolver)* | **Harsh shutdowns**; native in [MahsaNG v16](mahsanet.md) |
 | **XDNS** | `x` | ~1× | low | FinalMask clients (Happ, Xray CLI); per-user auth |
 
 **Short answer:** in Iran during heavy throttling or a blackout, **MasterDNS** is the strongest and works straight from the MahsaNG app. Offer **dnstt** too, because its client runs almost everywhere.
 
 !!! warning "The client's resolver matters more than the tunnel"
-    Every DNS tunnel depends on a public resolver **the client can still reach**, and `1.1.1.1` / `8.8.8.8` are commonly throttled or null-routed exactly when a tunnel is needed. XDNS round-robins across `XDNS_RESOLVERS`; dnstt and Slipstream take a resolver flag client-side. [findns](https://github.com/SamNet-dev/findns) and [dns-mns](https://gitlab.com/E-Gurl/dns-mns) scan for resolvers that still work on a given network — see [reachable resolvers](#reachable-dns-resolvers).
+    Every DNS tunnel depends on a public resolver **the client can still reach**, and `1.1.1.1` / `8.8.8.8` are commonly throttled or null-routed exactly when a tunnel is needed. XDNS round-robins across `XDNS_RESOLVERS`; dnstt takes a resolver flag client-side. [findns](https://github.com/SamNet-dev/findns) and [dns-mns](https://gitlab.com/E-Gurl/dns-mns) scan for resolvers that still work on a given network — see [reachable resolvers](#reachable-dns-resolvers).
 
 ### Reachable DNS resolvers
 
@@ -384,11 +380,11 @@ Two scanners find resolvers that still answer on a given network:
 - **[findns](https://github.com/SamNet-dev/findns)** — sweeps a range and reports which resolvers respond correctly
 - **[dns-mns](https://gitlab.com/E-Gurl/dns-mns)** — same idea, maintained separately
 
-Feed the survivors to the client: `XDNS_RESOLVERS` accepts a comma-separated list that XDNS round-robins across, and the dnstt / Slipstream clients each take a resolver flag. It's worth shipping users two or three known-good resolvers rather than one.
+Feed the survivors to the client: `XDNS_RESOLVERS` accepts a comma-separated list that XDNS round-robins across, and the dnstt client takes a resolver flag. It's worth shipping users two or three known-good resolvers rather than one.
 
 ### dnstt
 
-Encodes a TCP stream inside DNS queries using KCP + Noise. Extremely hard to block without breaking DNS itself; the slowest of the four and the most portable.
+Encodes a TCP stream inside DNS queries using KCP + Noise. Extremely hard to block without breaking DNS itself; the slowest of the three and the most portable.
 
 - **Port:** 53/udp *(subdomain `t`)* · **Engine:** [dnstt](https://www.bamsoftware.com/software/dnstt/)
 - **Clients:** standalone dnstt client on 25+ platforms
@@ -397,15 +393,14 @@ Encodes a TCP stream inside DNS queries using KCP + Noise. Extremely hard to blo
 
 ### Slipstream
 
-The same idea over **QUIC**, which buys real throughput — typically 1.5–5× dnstt.
+!!! warning "Removed in MoaV 2.6.0"
+    Slipstream was removed from MoaV in 2.6.0 because the upstream project is archived. Use [MasterDNS](#masterdns) or [dnstt](#dnstt) for DNS tunnelling.
 
-- **Port:** 53/udp *(subdomain `s`)* · **Engine:** [slipstream-rust](https://github.com/Mygod/slipstream-rust) · [pre-built binaries](https://github.com/net2share/slipstream-rust-build/releases)
-- **Requires:** domain + NS delegation
-- **MoaV settings:** `ENABLE_SLIPSTREAM=true` · `SLIPSTREAM_SUBDOMAIN=s`.
+    **Already running it?** After updating to 2.6.0 Slipstream simply stops running — nothing else changes. You can delete its `s.yourdomain.com` NS record.
 
 ### MasterDNS
 
-The most loss-resilient of the four: low-overhead ARQ, packet duplication and resolver load-balancing, which is what keeps it usable on throttled links. This is the MasterDNS component bundled in **MahsaNG v16**, so that app connects with no extra client.
+The most loss-resilient of the three: low-overhead ARQ, packet duplication and resolver load-balancing, which is what keeps it usable on throttled links. This is the MasterDNS component bundled in **MahsaNG v16**, so that app connects with no extra client.
 
 - **Port:** 53/udp *(subdomain `MASTERDNS_SUBDOMAIN`, default `m`)* · **Engine:** [MasterDnsVPN](https://github.com/masterking32/MasterDnsVPN) (Go)
 - **Clients:** MahsaNG v16+, or the standalone client (Linux/Windows/macOS/Termux)

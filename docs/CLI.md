@@ -152,7 +152,7 @@ moav doctor dns          # DNS records
 moav doctor services     # Enabled vs running services
 moav doctor config       # Config files and keys
 moav doctor ports        # Port availability
-moav doctor conflicts    # DNS-tunnel health (all 4 share port 53 via dns-router)
+moav doctor conflicts    # DNS-tunnel health (all 3 share port 53 via dns-router)
 moav doctor env          # Compare .env with .env.example
 moav doctor updates      # Check for MoaV updates
 ```
@@ -167,7 +167,7 @@ moav doctor updates      # Check for MoaV updates
 - `services` — Compare enabled services in `.env` with running containers; flag crash-looping services
 - `config` — Check bootstrap has been run and config files exist for enabled protocols
 - `ports` — Verify required ports are listening; detect systemd-resolved on port 53
-- `conflicts` — Check DNS-tunnel health. All four tunnels (dnstt, Slipstream, MasterDNS, XDNS) share port 53 via `dns-router`, fanned out by subdomain (`t.`/`s.`/`m.`/`x.`), so they coexist — this verifies enabled-vs-running state and that `dns-router` isn't crash-looping. Toggle individual tunnels with `ENABLE_*` or `moav switch-dns`
+- `conflicts` — Check DNS-tunnel health. All three tunnels (dnstt, MasterDNS, XDNS) share port 53 via `dns-router`, fanned out by subdomain (`t.`/`m.`/`x.`), so they coexist — this verifies enabled-vs-running state and that `dns-router` isn't crash-looping. Toggle individual tunnels with `ENABLE_*` or `moav switch-dns`
 - `env` — Compare `.env` with `.env.example` for missing variables; flag critical missing vars
 - `updates` — Check current version against latest GitHub release
 
@@ -525,7 +525,7 @@ moav test john --verbose      # Same as above
 - `--json` - Output results in JSON format
 - `-v`, `--verbose` - Show detailed debug output
 
-Tests: Reality, Trojan, Hysteria2, TrustTunnel, WireGuard, dnstt, Slipstream, MasterDNS
+Tests: Reality, Trojan, Hysteria2, TrustTunnel, WireGuard, dnstt, MasterDNS
 
 **Sample output:**
 ```
@@ -542,7 +542,6 @@ Tests: Reality, Trojan, Hysteria2, TrustTunnel, WireGuard, dnstt, Slipstream, Ma
   ✓ hysteria2    Connected via Hysteria2
   ✓ wireguard    Config valid, endpoint reachable
   ○ dnstt        No dnstt config found in bundle
-  ○ slipstream   No slipstream config found in bundle
   ○ masterdns    No masterdns config found in bundle
 
 ═══════════════════════════════════════════════════════════════
@@ -571,7 +570,7 @@ moav client connect john -p hysteria2       # Short form
 
 - `--protocol`, `-p` - Specify protocol (default: auto)
 
-**Protocols:** `auto`, `reality`, `trojan`, `hysteria2`, `wireguard`, `tor`, `dnstt`, `slipstream`, `masterdns`
+**Protocols:** `auto`, `reality`, `trojan`, `hysteria2`, `wireguard`, `tor`, `dnstt`, `masterdns`
 
 **Proxy endpoints (configurable in .env):**
 
@@ -787,7 +786,7 @@ Profiles group related services. Each maps to one or more `ENABLE_*` flags in `.
 | `xhttp` | xray | `ENABLE_XHTTP` |
 | `wireguard` | wireguard, wstunnel, decoy, certbot | `ENABLE_WIREGUARD` |
 | `amneziawg` | amneziawg | `ENABLE_AMNEZIAWG` |
-| `dnstunnel` | dns-router, dnstt, slipstream, masterdns, xray (XDNS) | `ENABLE_DNSTT` / `ENABLE_SLIPSTREAM` / `ENABLE_MASTERDNS` / `ENABLE_XDNS` (any) |
+| `dnstunnel` | dns-router, dnstt, masterdns, xray (XDNS) | `ENABLE_DNSTT` / `ENABLE_MASTERDNS` / `ENABLE_XDNS` (any) |
 | `trusttunnel` | trusttunnel | `ENABLE_TRUSTTUNNEL` |
 | `telegram` | telemt | `ENABLE_TELEMT` |
 | `admin` | admin, docker-proxy | `ENABLE_ADMIN_UI` |
@@ -814,7 +813,6 @@ moav start all                # Expands to every profile whose ENABLE_* is true
 | sing-box | `proxy`, `singbox`, `reality` |
 | wireguard | `wg` |
 | dnstt | `dns` |
-| slipstream | `slip` |
 | masterdns | `mdns` |
 | psiphon-conduit | `conduit` |
 

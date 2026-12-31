@@ -19,7 +19,6 @@ MoaV بیش از ۱۸ پروتکل عبور از فیلترینگ و مسیر ج
 | [WireGuard (wstunnel)](#wireguard-wstunnel) | 8080/tcp | بالا | بالا | خیر |
 | [Telegram MTProxy](#telegram-mtproxy) | 993/tcp | بالا | متوسط | خیر |
 | [dnstt](#dnstt) | 53/udp | متوسط | پایین | بله |
-| [Slipstream](#slipstream) | 53/udp | متوسط | پایین تا متوسط | بله |
 | [MasterDNS](#masterdns) | 53/udp | متوسط | متوسط | بله |
 | [GooseRelay](#gooserelay) | 8444/tcp | خیلی بالا | پایین تا متوسط | خیر |
 | [Psiphon Conduit](#psiphon-conduit) | dynamic | بالا | متوسط | خیر |
@@ -259,7 +258,7 @@ moav conduit status    # وضعیت اجرا + کلاینت‌های متصل / 
 
 ### نحوه کار
 
-MoaV چهار تونل DNS را **به‌صورت هم‌زمان** روی همان پورت عمومی ۵۳ اجرا می‌کند. یک سرویس سبک به زبان Go با نام `dns-router` تنها سرویسی است که روی این پورت Bind می‌شود؛ این سرویس پیشوند (Prefix) مربوط به زیردامنه (Subdomain) هر Query را بررسی کرده و آن را به کانتینر تونل مربوطه روی یک پورت داخلی ارسال (Forward) می‌کند.
+MoaV سه تونل DNS را **به‌صورت هم‌زمان** روی همان پورت عمومی ۵۳ اجرا می‌کند. یک سرویس سبک به زبان Go با نام `dns-router` تنها سرویسی است که روی این پورت Bind می‌شود؛ این سرویس پیشوند (Prefix) مربوط به زیردامنه (Subdomain) هر Query را بررسی کرده و آن را به کانتینر تونل مربوطه روی یک پورت داخلی ارسال (Forward) می‌کند.
 
 ```text
               Public 53/udp
@@ -269,7 +268,6 @@ MoaV چهار تونل DNS را **به‌صورت هم‌زمان** روی هم�
             └──────┬──────┘
                    │   (Subdomain Prefix)مسیریابی بر اساس پیشوند زیردامنه
        t.*  ─────►  dnstt        (KCP + Noise)
-       s.*  ─────►  slipstream   (QUIC-over-DNS)
        m.*  ─────►  masterdns    (ARQ, MahsaNG-native)
        x.*  ─────►  xray         (XDNS via FinalMask)
                    │
@@ -277,7 +275,7 @@ MoaV چهار تونل DNS را **به‌صورت هم‌زمان** روی هم�
               sing-box  ──►  internet
 ```
 
-از آنجا که این تونل‌ها به‌جای پورت بر اساس زیردامنه (Subdomain) از یکدیگر تفکیک می‌شوند، نیازی به انتخاب یکی از آن‌ها نیست. کاربر می‌تواند با هر تونلی که کلاینتش پشتیبانی می‌کند متصل شود و هر چهار تونل قادرند به‌صورت هم‌زمان ترافیک را سرویس ‌دهی کنند.
+از آنجا که این تونل‌ها به‌جای پورت بر اساس زیردامنه (Subdomain) از یکدیگر تفکیک می‌شوند، نیازی به انتخاب یکی از آن‌ها نیست. کاربر می‌تواند با هر تونلی که کلاینتش پشتیبانی می‌کند متصل شود و هر سه تونل قادرند به‌صورت هم‌زمان ترافیک را سرویس ‌دهی کنند.
 
 ### چیزی که MoaV برای شما تنظیم می‌کند
 
@@ -286,19 +284,18 @@ MoaV چهار تونل DNS را **به‌صورت هم‌زمان** روی هم�
 ```
 dns.yourdomain.com  A   YOUR_SERVER_IP     # Nameserver
 t.yourdomain.com    NS  dns.yourdomain.com # dnstt
-s.yourdomain.com    NS  dns.yourdomain.com # Slipstream
 m.yourdomain.com    NS  dns.yourdomain.com # MasterDNS
 x.yourdomain.com    NS  dns.yourdomain.com # XDNS
 ```
 
 دستور `moav doctor dns` رکورد‌های موردنیاز پیکربندی (Configuration) شما را دقیقاً در فایل `outputs/dns-records.txt` می‌نویسد تا برای  وارد کردن (Import) به Cloudflare آماده باشند. راهنمای کامل: [DNS Configuration](https://www.google.com/search?q=DNS.md%23with-a-domain-the-records).
 
-هر چهار تونل به‌صورت پیش‌فرض فعال هستند. می‌توانید آن‌ها را به‌صورت جداگانه با `ENABLE_DNSTT` / `ENABLE_SLIPSTREAM` / `ENABLE_MASTERDNS` / `ENABLE_XDNS` فعال یا غیرفعال کنید، یا ترکیب موردنظر را با یک دستور تنظیم کنید:
+هر سه تونل به‌صورت پیش‌فرض فعال هستند. می‌توانید آن‌ها را به‌صورت جداگانه با `ENABLE_DNSTT` / `ENABLE_MASTERDNS` / `ENABLE_XDNS` فعال یا غیرفعال کنید، یا ترکیب موردنظر را با یک دستور تنظیم کنید:
 
 ```bash
 moav switch-dns                                    # نمایش وضعیت فعلی
-moav switch-dns dnstt+slipstream+masterdns+xdns    # هر چهار مورد
-moav switch-dns dnstt+slipstream                   # جفت کلاسیک
+moav switch-dns dnstt+masterdns+xdns               # هر سه مورد
+moav switch-dns dnstt+masterdns                    # جفت کلاسیک
 moav switch-dns off                                # بدون تونل DNS
 ```
 
@@ -309,7 +306,6 @@ moav switch-dns off                                # بدون تونل DNS
 | تونل           | Subdomain | سرعت نسبت به dnstt  | مقاومت در برابر افت بسته                     | بهترین کاربرد                                                         |
 | -------------- | --------- | ------------------- | -------------------------------------------- | --------------------------------------------------------------------- |
 | **dnstt**      | `t`       | 1× *(مبنای مقایسه)* | کم                                           | **بیشترین سازگاری با کلاینت‌ها**-- امکان استفاده از کلاینت های مستقل روی بیش از 25 پلتفرم   |
-| **Slipstream** | `s`       | 1.5–5×              | متوسط                                        | **استفاده عمومی سریع‌تر**-- در شبکه‌هایی که کلاینت Slipstream در دسترس است |
 | **MasterDNS**  | `m`       | تا 9×               | **بالا** *(ARQ + تکرار بسته + چند Resolver)* | **خاموشی‌های شدید**-- به‌صورت بومی در [MahsaNG v16](mahsanet.md)     |
 | **XDNS**        | `x`       | ~1×                 | کم                                           | مناسب برای کلاینت‌های FinalMask (Happ, Xray CLI) ؛احراز هویت برای جلوگیری از استفاده غیرمجاز |
 
@@ -318,7 +314,7 @@ moav switch-dns off                                # بدون تونل DNS
 !!! warning "Resolver سمت کلاینت کلیدی‌تر از خودِ تونل است"
     هر تونل DNS به یک Resolver عمومی (Public Resolver) وابسته است که **کلاینت همچنان بتواند به آن دسترسی داشته باشد**. آدرس‌های معروف مانند `1.1.1.1` و `8.8.8.8` دقیقاً در موقعیت‌هایی که به تونل نیاز دارید، معمولاً با افت سرعت (Throttle) یا انسداد کامل (Null-route) مواجه می‌شوند.
 
-    ابزار XDNS ترافیک را به‌صورت چرخشی (Round-robin) بین `XDNS_RESOLVERS` توزیع می‌کند؛ ابزارهای dnstt و Slipstream نیز یک Resolver را به‌صورت پارامتر (Flag) از سمت کلاینت دریافت می‌کنند. ابزارهای [findns](https://github.com/SamNet-dev/findns) و [dns-mns](https://gitlab.com/E-Gurl/dns-mns) امکان اسکن Resolverهایی را که هنوز در یک شبکه مشخص کار می‌کنند فراهم می‌کنند. برای جزئیات بیشتر به بخش [Resolverهای قابل‌دسترسی](#reachable-dns-resolvers) مراجعه کنید.
+    ابزار XDNS ترافیک را به‌صورت چرخشی (Round-robin) بین `XDNS_RESOLVERS` توزیع می‌کند؛ ابزار dnstt نیز یک Resolver را به‌صورت پارامتر (Flag) از سمت کلاینت دریافت می‌کند. ابزارهای [findns](https://github.com/SamNet-dev/findns) و [dns-mns](https://gitlab.com/E-Gurl/dns-mns) امکان اسکن Resolverهایی را که هنوز در یک شبکه مشخص کار می‌کنند فراهم می‌کنند. برای جزئیات بیشتر به بخش [Resolverهای قابل‌دسترسی](#reachable-dns-resolvers) مراجعه کنید.
 
 ### Resolverهای DNS قابل‌دسترسی (Reachable DNS Resolvers) {#reachable-dns-resolvers}
 
@@ -329,11 +325,11 @@ moav switch-dns off                                # بدون تونل DNS
 - **[findns](https://github.com/SamNet-dev/findns)**: یک محدوده آدرس را بررسی کرده و Resolverهایی را که پاسخ صحیح می‌دهند گزارش می‌کند.
 - **[dns-mns](https://gitlab.com/E-Gurl/dns-mns)**: ایده‌ای مشابه دارد و به‌صورت مستقل نگهداری می‌شود.
 
- آدرس Resolverهای فعال را در اختیار کلاینت قرار دهید: متغیر `XDNS_RESOLVERS` یک لیست مجزا با کاما (CSV) را می‌پذیرد که XDNS در طول یک Session از mKCP، ترافیک را به‌صورت چرخشی (Round-robin) بین آن‌ها توزیع می‌کند. کلاینت‌های dnstt و Slipstream نیز هر کدام یک Resolver را از طریق آرگومان ورودی (Flag) دریافت می‌کنند. توصیه می‌شود به‌جای یک مورد، دو یا سه Resolver شناخته‌شده و قابل‌دسترسی را در اختیار کاربران قرار دهید.
+ آدرس Resolverهای فعال را در اختیار کلاینت قرار دهید: متغیر `XDNS_RESOLVERS` یک لیست مجزا با کاما (CSV) را می‌پذیرد که XDNS در طول یک Session از mKCP، ترافیک را به‌صورت چرخشی (Round-robin) بین آن‌ها توزیع می‌کند. کلاینت dnstt نیز یک Resolver را از طریق آرگومان ورودی (Flag) دریافت می‌کند. توصیه می‌شود به‌جای یک مورد، دو یا سه Resolver شناخته‌شده و قابل‌دسترسی را در اختیار کاربران قرار دهید.
 
 ### dnstt
 
-TCP Stream را با استفاده از KCP + Noise درون Queryهای DNS کدگذاری می‌کند. مسدود کردن آن بدون ایجاد اختلال در خود DNS بسیار دشوار است؛ این روش کندترین گزینه در میان این چهار مورد محسوب می‌شود، اما بیشترین قابلیت حمل (Portability) را دارد.
+TCP Stream را با استفاده از KCP + Noise درون Queryهای DNS کدگذاری می‌کند. مسدود کردن آن بدون ایجاد اختلال در خود DNS بسیار دشوار است؛ این روش کندترین گزینه در میان این سه مورد محسوب می‌شود، اما بیشترین قابلیت حمل (Portability) را دارد.
 
 - **پورت:** `53/udp` *(زیردامنه (Subdomain) `t`)* · **موتور:** [dnstt](https://www.bamsoftware.com/software/dnstt/)
 - **کلاینت‌ها:** کلاینت مستقل dnstt روی بیش از 25 پلتفرم
@@ -341,14 +337,14 @@ TCP Stream را با استفاده از KCP + Noise درون Queryهای DNS ک
 
 ### Slipstream
 
-همین ایده را از طریق پروتکل **QUIC** پیاده‌سازی می‌کند که بازدهی واقعی  بیشتری فراهم می‌سازد؛ معمولاً ۱.۵ تا ۵ برابر سریع‌تر از dnstt.
+!!! warning "در MoaV 2.6.0 حذف شد"
+    Slipstream در نسخهٔ 2.6.0 از MoaV حذف شد، چون پروژهٔ بالادستی آن آرشیو شده است. برای تونل DNS از [MasterDNS](#masterdns) یا [dnstt](#dnstt) استفاده کنید.
 
-- **پورت:** `53/udp` *(زیردامنه(Subdomain) `s`)* ·  **موتور:** [slipstream-rust](https://github.com/Mygod/slipstream-rust) ·   [باینری‌های از پیش ساخته‌شده](https://github.com/net2share/slipstream-rust-build/releases)
-- **نیازمندی:** داشتن دامنه + واگذاری دامنه (NS Delegation)
+    **هنوز آن را فعال دارید؟** پس از به‌روزرسانی به 2.6.0، Slipstream به‌سادگی دیگر اجرا نمی‌شود — چیز دیگری تغییر نمی‌کند. می‌توانید رکورد NS مربوط به `s.yourdomain.com` را حذف کنید.
 
 ### MasterDNS
 
-مقاوم‌ترین گزینه در برابر افت بسته (Packet Loss) در میان این چهار مورد: بهره‌گیری از ARQ کم‌هزینه، تکرار بسته‌ها و توزیع بار (Load-balancing) بین Resolverها باعث می‌شود حتی روی لینک‌های دارای محدودیت شدید نیز به‌خوبی کار کند. این ابزار همان کامپوننت MasterDNS است که در **MahsaNG v16** پیاده‌سازی شده؛ بنابراین، این اپلیکیشن بدون نیاز به کلاینت مجزا متصل می‌شود.
+مقاوم‌ترین گزینه در برابر افت بسته (Packet Loss) در میان این سه مورد: بهره‌گیری از ARQ کم‌هزینه، تکرار بسته‌ها و توزیع بار (Load-balancing) بین Resolverها باعث می‌شود حتی روی لینک‌های دارای محدودیت شدید نیز به‌خوبی کار کند. این ابزار همان کامپوننت MasterDNS است که در **MahsaNG v16** پیاده‌سازی شده؛ بنابراین، این اپلیکیشن بدون نیاز به کلاینت مجزا متصل می‌شود.
 
 - **پورت:** `53/udp` *(زیردامنه(Subdomain) برابر `MASTERDNS_SUBDOMAIN`، پیش‌فرض `m`)* · **موتور:** [MasterDnsVPN](https://github.com/masterking32/MasterDnsVPN) (Go)
 - **کلاینت‌ها:** MahsaNG v16+ یا کلاینت مستقل (Linux/Windows/macOS/Termux)
